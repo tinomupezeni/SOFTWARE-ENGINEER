@@ -45,6 +45,14 @@ heuristics, since it has no real Python/Django runtime to introspect.
 - **Test suite:** `npm test` builds (`tsc`) then runs the Node test
   runner across `dist/test/*.test.js` + `test/webview.test.cjs` — 46
   tests as of this session, all passing.
+- **Added (2026-11-29):** live diagram refresh — the panel opened by
+  `archi.analyzeWorkspace` or `archi.openLastDiagram` now watches
+  `**/{models.py,models/**/*.py,apps.py,settings.py,settings/**/*.py}`
+  and re-runs the same compose/model/component analysis on change
+  (debounced 400ms, generation-guarded against overlapping runs),
+  pushing a fresh `graph` message straight to the open panel. Fixing a
+  diagnostic (or breaking one) now shows up live without re-running the
+  command or reloading the window. See [[live-diagram-refresh]].
 - **Not yet explored by this memory set:** the PRD-synthesis, health/
   security critique, drift-detection, and scaffolding features; the
   webview/diagram rendering layer beyond what the test names above imply;
