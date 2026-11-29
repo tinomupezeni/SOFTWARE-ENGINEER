@@ -39,7 +39,18 @@ content.
   a `.shipwright.yml`-based deploy tool, and several root-level shell/
   PowerShell deploy scripts (`deploy-vps.sh`, `full-deploy.sh`,
   `full-deploy.ps1`, `build-and-push.sh`). Images pushed to Docker Hub
-  under `tinotenda762/savens-*`.
+  under `tinotenda762/savens-*`. Production runs on the shared
+  `restk-vps` (same host as swap-o-sell's old deploy target, TESE,
+  Maricho, MLMS, CRM, and ~10 other unrelated client projects, all
+  behind one shared Caddy instance). **`infra/Caddyfile` in this repo is
+  stale and not what's actually running** — the real, live config is
+  hand-maintained directly on the VPS at
+  `/home/winstontino/core/Caddyfile` (bind-mounted into the `caddy-proxy`
+  container) and routes `restkblog.restksolutions.co.zw` explicitly
+  per-path to `savens-backend`/`savens-notifications`/`savens-frontend`
+  — don't trust the repo's copy for understanding real routing; always
+  diff against the live file first. See
+  [[SAVENS-BLOG-2026-11-29-upload-and-other-routes-infinite-redirect-loop]].
 - **Recently active work (per last 10 commits, as of 2026-11-29):**
   stabilizing production deployment — a 502 crash-loop caused by a
   missing `sentry-sdk` dependency (documented in `DEPLOY-SENTRY-FIX.md`,
@@ -49,6 +60,21 @@ content.
   mobile/precaching optimization, a new smoke-test suite
   (`smoke_tests/`). Working tree was clean, branch `main`, up to date
   with origin at last check.
+- **Resolved 2026-11-29:** `POST /upload/image/` (and several other
+  backend routes — search, feed, images, user/follow/messages,
+  analytics, recommendations, health) were stuck in an infinite HTTPS
+  redirect loop on production, discovered while building
+  `savens-blog-mcp` (a sibling project — see
+  [[SAVENS-BLOG-MCP]] below). Root cause: the live Caddyfile only
+  explicitly routes a subset of backend paths directly to
+  `savens-backend`; everything else fell through to an extra hop via
+  `savens-frontend`'s nginx, which clobbered `X-Forwarded-Proto` on that
+  second hop. Fixed by adding the missing paths to Caddy's explicit
+  route list. Full root-cause writeup:
+  [[SAVENS-BLOG-2026-11-29-upload-and-other-routes-infinite-redirect-loop]].
+  Verified end-to-end: a real draft post with an inline image was
+  published via the now-working pipeline (post id 15,
+  `mcp-publish-test-safe-to-delete` — safe to delete whenever).
 - **Known broken, not yet fixed — found 2026-11-29, not yet addressed:**
   `.env.prod` and `.env.vps` are **tracked in git** (not gitignored),
   containing key names for `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`,

@@ -19,13 +19,25 @@ Talks to `savens-blog`'s existing Django REST API over HTTP — it does
 not touch that repo's code or database directly.
 
 ## Current state
-- **Built 2026-11-29, not yet exercised against a live blog instance.**
+- **Built and verified end-to-end against production, 2026-11-29.**
+  `publish_guide` successfully created a real draft post (id 15,
+  `mcp-publish-test-safe-to-delete`) on the live blog
+  (`restkblog.restksolutions.co.zw`), with an inline image uploaded and
+  confirmed reachable. Getting there surfaced and fixed two real bugs,
+  neither in this project:
+  1. A critical production infrastructure bug — several backend routes
+     (including `/upload/image/`) were stuck in an infinite redirect
+     loop due to a gap in the *live* (not repo-committed) Caddy config
+     on the shared `restk-vps`. See
+     [[SAVENS-BLOG-2026-11-29-upload-and-other-routes-infinite-redirect-loop]]
+     in `SAVENS-BLOG`'s own memory for the full root-cause writeup.
+  2. This project's own bug: `upload_image` didn't explicitly set the
+     multipart part's content type, and the blog's upload endpoint
+     validates `image.content_type` exactly — fixed by deriving it via
+     `mimetypes.guess_type()` (commit `993b3d3`).
   Unit tests (10, all passing) cover the pure logic — Markdown→HTML
   conversion, local-image-reference resolution/rewriting, and the
-  client's login/retry/error-handling paths — all with mocked HTTP. The
-  actual `/login/`, `/upload/image/`, and `/blog/posts/` endpoints have
-  never been hit for real from this project; that's the first thing to
-  do before trusting it for anything that matters.
+  client's login/retry/error-handling paths — all with mocked HTTP.
 - **Four tools:** `publish_guide` (the main one — reads a `.md` file,
   uploads every local image it references, rewrites those references to
   the uploaded URLs, converts to HTML, creates the post),
@@ -51,10 +63,9 @@ not touch that repo's code or database directly.
   setup/usage — that's the primary doc, not duplicated here.
 
 ## Known gaps / don't trust this for
-- Never tested against a real, running `savens-blog` instance (local or
-  deployed) — the HTTP interaction is only as correct as the Explore
-  agent's reading of `savens-blog`'s views/serializers was. Verify
-  against the real API before relying on it for an actual publish.
+- `featured_image_path` (separate from inline images) has not itself
+  been exercised end-to-end yet — only the inline-image path
+  (`publish_guide` without a featured image) has a real confirmed test.
 - The `BlogPostCreateView`/`BlogPostRetrieveUpdateDestroyView` permission
   classes were noted as possibly inconsistent in `savens-blog` itself
   (update view's `permission_classes` reads `AllowAny` despite
