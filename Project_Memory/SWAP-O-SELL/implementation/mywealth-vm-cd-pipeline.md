@@ -155,9 +155,9 @@ original (non-working) SSH approach and are still set on the repo but
 **no longer used** by the workflow — harmless to leave, could be removed.
 
 ## Known pending items (as of 2026-11-29)
-- `VITE_API_URL` on the live `.env.production` still needs correcting —
-  see [[SWAP-O-SELL-2026-11-29-mywealth-vm-vite-api-url-points-to-wrong-host]].
 - Domain/TLS remains explicitly deferred (IP:port only, by choice).
+- `VITE_API_URL` (see [[SWAP-O-SELL-2026-11-29-mywealth-vm-vite-api-url-points-to-wrong-host]])
+  is now fixed and verified — not pending anymore.
 
 ## Related
 - Report: `reports/SWAP-O-SELL-2026-11-29-mywealth-vm-cd-pipeline.md`

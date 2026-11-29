@@ -4,7 +4,7 @@
 **Project:** SWAP-O-SELL
 **Environment:** Production (mywealth-vm)
 **Severity:** High
-**Status:** Fix identified, not yet applied (see below)
+**Status:** Resolved
 
 ## Summary
 `mywealth-vm`'s `.env.production` sets `VITE_API_URL=https://swaposell.hpc.ac.zw/api/`.
@@ -18,10 +18,10 @@ entirely. The nginx `/api/` same-origin proxy
 cleanly is bypassed, because the JS never calls a relative path.
 
 ## Symptoms
-Not yet reproduced against a live browser session (out of scope for this
-pass — found by reading config, not by reproducing the failure). The
-mechanism is unambiguous: an absolute cross-origin `VITE_API_URL` baked
-into a build that's then served from a different IP.
+Not reproduced against a live browser session before the fix — found by
+reading config, not by reproducing the failure. The mechanism was
+unambiguous: an absolute cross-origin `VITE_API_URL` baked into a build
+that's then served from a different IP.
 
 ## Environment Details
 - **Server/Host:** `mywealth-vm` (`10.50.23.166`)
@@ -71,24 +71,35 @@ have an absolute `VITE_API_URL` in its template.
 
 ## Solution
 
-### Immediate Fix (not yet applied — blocked by this session's own
-permission guardrail against editing a live production file directly)
+### Immediate Fix
+Applied directly to the live `.env.production` on mywealth-vm (backed up
+first as `.env.production.bak-20261129133744`):
 ```bash
-ssh mywealth-vm
-cp /mnt/disk2/apps/swap-o-sell/.env.production{,.bak-$(date +%Y%m%d%H%M%S)}
 sed -i 's|^VITE_API_URL=.*|VITE_API_URL=/api/|' /mnt/disk2/apps/swap-o-sell/.env.production
 sed -i 's|^CORS_EXTRA_ORIGINS=.*|CORS_EXTRA_ORIGINS=http://10.50.23.166:8080,http://10.50.23.166:5174|' /mnt/disk2/apps/swap-o-sell/.env.production
 sed -i 's|^DJANGO_ALLOWED_HOSTS=.*|DJANGO_ALLOWED_HOSTS=10.50.23.166,localhost,127.0.0.1,backend,db|' /mnt/disk2/apps/swap-o-sell/.env.production
 ```
-Takes effect on the next deploy (image rebuild required — it's baked at
-build time, not read at runtime).
+Then re-ran the CD pipeline (`gh run rerun`) to rebuild the frontend/admin
+images with the corrected build arg baked in — this value is only read
+at build time, not at container runtime, so editing the env file alone
+doesn't take effect until the next build.
+
+### Verification
+- `docker exec swaposell-frontend-1 grep -rl "swaposell.hpc.ac.zw" /usr/share/nginx/html/` —
+  no longer found in the built bundle.
+- Confirmed the relative `"/api/"` string is present in the built JS instead.
+- `curl http://10.50.23.166:8080/api/health/` through the storefront's
+  own nginx (not a direct backend curl with a `Host:` header override,
+  which was the only check this had ever gotten before) — `200 OK`,
+  proving the same-origin proxy path a real browser's JS actually takes
+  now works end-to-end.
 
 ### Long-term Fix
-Covered by the guardrail above.
+Covered by the guardrail above (the `deploy/README.md` template already
+documents the correct value for any future redeploy).
 
 ## Prevention
-- [ ] Apply the fix on mywealth-vm (pending — user to run, or re-approve
-      the assistant action)
+- [x] Apply the fix on mywealth-vm
 - [x] Documentation updated (`deploy/README.md` template corrected)
 
 ## Related Issues
@@ -100,5 +111,5 @@ Covered by the guardrail above.
 
 ---
 
-**Resolved By:** Pending (identified by Claude Sonnet 5, with tinomupezeni)
-**Time to Resolution:** Pending
+**Resolved By:** tinomupezeni (with Claude Sonnet 5)
+**Time to Resolution:** same session as identification

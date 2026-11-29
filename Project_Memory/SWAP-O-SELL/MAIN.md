@@ -62,13 +62,14 @@ identifiers are UUIDs (`public_id`) layered over stable internal integer PKs.
   committed despite three earlier commits depending on them
   ([[SWAP-O-SELL-2026-11-29-bytescale-migration-files-never-committed-broke-ci]]),
   and the stale test fixtures noted below.
-- **Known bug, fix identified but not yet applied:** mywealth-vm's
-  `VITE_API_URL` is baked to `https://swaposell.hpc.ac.zw/api/`, a
-  domain that resolves to a *different server* (`102.217.49.126`, not
-  this VM) — real browser API calls from the storefront likely fail
-  silently in production right now. Fix: `VITE_API_URL=/api/` (relative,
-  same-origin — matches what `nginx.conf` already proxies). Doesn't block
-  the CD pipeline itself, only correctness of the deployed app. See
+- **Resolved 2026-11-29:** mywealth-vm's `VITE_API_URL` was baked to
+  `https://swaposell.hpc.ac.zw/api/`, a domain resolving to a *different
+  server* — fixed to `VITE_API_URL=/api/` (relative, same-origin,
+  matching `nginx.conf`'s proxy), redeployed via the CD pipeline, and
+  verified: `curl http://10.50.23.166:8080/api/health/` (through the
+  storefront's own nginx, the same path a real browser's JS actually
+  takes) now returns `200`, and the old wrong domain is confirmed absent
+  from the built JS bundle. See
   [[SWAP-O-SELL-2026-11-29-mywealth-vm-vite-api-url-points-to-wrong-host]].
 - **Recently completed:** PostgreSQL migration (replacing a silent SQLite
   fallback), public UUID identifiers for users/products, swap-offer MVP
