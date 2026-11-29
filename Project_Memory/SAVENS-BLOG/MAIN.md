@@ -1,6 +1,6 @@
 # SAVENS-BLOG — Memory Index
 
-**Last updated:** 2026-11-29
+**Last updated:** 2026-11-29 (CI/CD pipeline fixes + social-preview fix)
 **Project repo:** /home/shadowe/Projects/savens-blog
 **One-line what-it-is:** "Saven's Blog" — a full-stack campus blogging platform (Django + React) with several AI-powered add-on microservices (resume builder, recommendations, AI course, analytics, notifications).
 
@@ -75,6 +75,45 @@ content.
   Verified end-to-end: a real draft post with an inline image was
   published via the now-working pipeline (post id 15,
   `mcp-publish-test-safe-to-delete` — safe to delete whenever).
+- **CI/CD pipeline was silently broken for `frontend`/`admin` images
+  since it was added — fixed 2026-11-29.** `.github/workflows/deploy.yml`
+  built these two images via plain `docker build-push-action` against
+  their own app directories, but both Dockerfiles expect a pre-built
+  `dist/` that neither the Dockerfile nor the workflow ever created —
+  every run failed for these two services specifically (going back to
+  at least 2026-05), with frontend/admin deploys actually happening
+  manually/out-of-band instead (`QUICK-DEPLOY.md`, `full-deploy.sh`).
+  Fixed by making both Dockerfiles multi-stage (pnpm/turbo build stage +
+  nginx stage, monorepo root as context) and pointing the workflow's
+  matrix at `context: .` with an explicit `dockerfile:` for those two
+  entries. Two more bugs surfaced immediately once this started actually
+  working: a stale host bind-mount for `admin`'s `nginx.conf` in
+  `infra/docker-compose.deploy.yml` (removed — baked into the image now),
+  and `appleboy/ssh-action`'s default 10-minute `command_timeout` being
+  too short once every deploy had to re-pull all 8 images (raised to
+  `30m`). See
+  [[SAVENS-BLOG-2026-11-29-frontend-admin-ci-build-silently-broken]],
+  [[SAVENS-BLOG-2026-11-29-admin-container-stale-nginx-conf-bind-mount]],
+  [[SAVENS-BLOG-2026-11-29-deploy-ssh-command-timeout-too-short]].
+- **Shared article links showed the generic site logo instead of the
+  post, on WhatsApp etc. — fixed 2026-11-29.** The SPA is 100%
+  client-rendered, so link-unfurling crawlers never saw per-article
+  data. Added `ArticleSocialPreviewView`
+  (`/social-preview/article/<slug>/`) that server-renders per-post
+  `og:*`/`twitter:*` tags, with nginx routing known crawler User-Agents
+  on `/article/:slug` to it (everyone else still gets the normal SPA).
+  Hit the *same* X-Forwarded-Proto redirect-loop bug again in a new
+  spot while wiring this up — see
+  [[SAVENS-BLOG-2026-11-29-article-links-show-site-logo-not-post-preview]]
+  for the full writeup and why the original Caddy-allowlist fix alone
+  didn't cover this route (it's only reachable via an *internal* nginx
+  rewrite, never a fresh request back out through Caddy).
+- **Repo ownership moved mid-session:** `git push` to
+  `https://github.com/Rest-creator/savens-blog.git` now returns a
+  "This repository moved" notice pointing to
+  `https://github.com/restk-solutions/savens-blog.git` — pushes still
+  succeed via redirect, but update the remote URL next time this is
+  touched to avoid relying on GitHub's redirect indefinitely.
 - **Known broken, not yet fixed — found 2026-11-29, not yet addressed:**
   `.env.prod` and `.env.vps` are **tracked in git** (not gitignored),
   containing key names for `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`,
@@ -137,8 +176,7 @@ content.
 
 ## Related
 - Bug/issue log entries for this project: see `SOFTWARE-ENGINEER`
-  technical-area folders, filename prefix `SAVENS-BLOG-` (none yet as of
-  this session).
+  technical-area folders, filename prefix `SAVENS-BLOG-`.
 - Reports: see `SOFTWARE-ENGINEER/reports/`, filename prefix
   `SAVENS-BLOG-` (none yet).
 - Sibling project: `Project_Memory/SAVENS-BLOG-MCP/` — a standalone MCP
