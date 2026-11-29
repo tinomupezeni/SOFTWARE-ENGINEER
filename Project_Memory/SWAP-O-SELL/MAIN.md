@@ -34,23 +34,41 @@ identifiers are UUIDs (`public_id`) layered over stable internal integer PKs.
   never touch either for this app. App lives at
   `/mnt/disk2/apps/swap-o-sell` (not `$HOME` — see disk note below).
   See [[mywealth-vm-cd-pipeline]].
-- **CD pipeline (new, 2026-11-29):** GitHub Actions (`.github/workflows/ci.yml`)
-  now deploys to mywealth-vm on every push to `main` — same proven
-  tarball-over-SSH shape the old restk-vps pipeline used (repo is
-  private, so no git/token lives on the target), via
-  `deploy/deploy-mywealth.sh` + `deploy/compose.mywealth-vm.yml`. Uses a
-  dedicated CI-only deploy key (not anyone's personal key). **Three
-  manual steps are still pending** before this is live — see
-  [[mywealth-vm-cd-pipeline]] for the exact commands: (1) set the
-  `MYWEALTH_*` GitHub secrets, (2) root-disk cleanup on the VM (99% used,
-  628MB free — needs sudo password, not run by the assistant), (3) fix
-  `VITE_API_URL` in the VM's live `.env.production` (see next bullet).
+- **CD pipeline (new 2026-11-29, live and verified end-to-end):** GitHub
+  Actions (`.github/workflows/ci.yml`) deploys to mywealth-vm on every
+  push to `main`. The original SSH-streaming plan (dedicated deploy key,
+  `MYWEALTH_*` secrets) **never actually worked** —
+  `10.50.23.166` is a private IP, unreachable from GitHub-hosted
+  runners, discovered on the first real deploy attempt. Pivoted to a
+  **self-hosted runner installed directly on the VM**, then
+  **containerized** it (`mywealth-vm-runner:1`, self-built image) so it
+  survives reboots via Docker's own `--restart unless-stopped` — no new
+  systemd unit, no extra sudo beyond what the containerd fix below
+  already used. Full architecture, including the DooD (docker-outside-
+  of-docker) setup and why `/mnt/disk2` is bind-mounted into the runner
+  container: [[mywealth-vm-cd-pipeline]]. The old `MYWEALTH_SSH_KEY`/
+  `HOST`/`USER`/`PORT` secrets are still on the repo but unused now —
+  harmless, could be cleaned up.
+  Getting the first real deploy to succeed also surfaced and fixed: a
+  Compose `env_file:` path-resolution bug
+  ([[SWAP-O-SELL-2026-11-29-compose-env-file-path-resolved-relative-to-checkout]]),
+  and — the big one — a separate system `containerd` service whose own
+  storage root was never migrated off the small disk in the Nov 17
+  incident below, which tipped the root disk to **0 bytes free** mid-build
+  ([[SWAP-O-SELL-2026-11-29-containerd-dataroot-never-migrated-filled-root-disk]]).
+  Root disk now sits at ~23GB free. Two CI-blocking bugs unrelated to
+  deployment mechanics were also found and fixed along the way: the
+  entire Bytescale/MinIO migration's app files had never actually been
+  committed despite three earlier commits depending on them
+  ([[SWAP-O-SELL-2026-11-29-bytescale-migration-files-never-committed-broke-ci]]),
+  and the stale test fixtures noted below.
 - **Known bug, fix identified but not yet applied:** mywealth-vm's
   `VITE_API_URL` is baked to `https://swaposell.hpc.ac.zw/api/`, a
   domain that resolves to a *different server* (`102.217.49.126`, not
   this VM) — real browser API calls from the storefront likely fail
   silently in production right now. Fix: `VITE_API_URL=/api/` (relative,
-  same-origin — matches what `nginx.conf` already proxies). See
+  same-origin — matches what `nginx.conf` already proxies). Doesn't block
+  the CD pipeline itself, only correctness of the deployed app. See
   [[SWAP-O-SELL-2026-11-29-mywealth-vm-vite-api-url-points-to-wrong-host]].
 - **Recently completed:** PostgreSQL migration (replacing a silent SQLite
   fallback), public UUID identifiers for users/products, swap-offer MVP
@@ -103,11 +121,15 @@ identifiers are UUIDs (`public_id`) layered over stable internal integer PKs.
   built — accepted offers don't mark inventory sold yet. Scheduled
   `pg_dump` backups + restore drill for production Postgres are not set up.
   DNS/TLS for `mywealth-vm` deployment was never finished (test-only).
-- **Known broken, not yet fixed:** 4 pre-existing backend test failures in
-  `modules.listings` (`TrustHardeningTests`, `test_home_sections_validate_partial_location`)
-  that predate the `public_id` UUID migration and were never updated to match
-  it — confirmed unrelated to unrelated later changes via `git stash`. See
-  [[stale-tests-after-uuid-migration]].
+- **Resolved 2026-11-29 (was "known broken, not yet fixed"):** the 4
+  pre-existing `modules.listings` test failures predating the `public_id`
+  UUID migration — 3 were stale `Product.id` references that needed to
+  be `Product.public_id`, the 4th was a real, separate bug
+  (`home_sections` only validated `lat`/`lng` together, missing the
+  "exactly one present" case). Re-investigated (rather than left as
+  accepted debt) because the new CD pipeline's `deploy` job depends on
+  this suite passing. See
+  [[SWAP-O-SELL-2026-11-29-stale-public-id-test-fixtures-and-missing-location-validation]].
 
 ## Map
 - `architecture/` — what the system looks like now (components, data flow,

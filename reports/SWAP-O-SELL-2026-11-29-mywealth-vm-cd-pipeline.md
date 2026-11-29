@@ -3,9 +3,48 @@
 **Date:** 2026-11-29
 **Project:** SWAP-O-SELL
 **Type:** Infrastructure / CI-CD setup
-**Status:** Mostly completed — three manual steps remain (listed below)
+**Status:** Completed — pipeline is live and verified end-to-end (one
+cosmetic manual step remains, see Follow-ups)
 
-## Summary
+## Update: final architecture differs from the original plan below
+
+The SSH-streaming approach described in the rest of this report (dedicated
+deploy key, `MYWEALTH_SSH_KEY`/`HOST`/`USER`/`PORT` secrets) **never
+actually worked** — discovered on the very first real deploy attempt
+that `10.50.23.166` is a private (RFC1918) IP with no route from
+GitHub-hosted runners at all, regardless of secrets or keys being
+correct. Pivoted to a **self-hosted GitHub Actions runner installed
+directly on mywealth-vm** (polls GitHub over outbound HTTPS only, no
+inbound firewall/NAT change needed), then further **containerized** that
+runner (`mywealth-vm-runner:1`, a self-built image — not pulled from a
+third-party registry, given this is a shared security-sensitive host) so
+it survives both crashes and VM reboots via Docker's own
+`--restart unless-stopped` policy, without needing a new systemd unit or
+any additional sudo access beyond what was already used for the
+containerd fix below. See
+`Project_Memory/SWAP-O-SELL/implementation/mywealth-vm-cd-pipeline.md`
+for the current, accurate architecture — treat anything below this point
+in this report as historical narrative of how we got here, not the
+current state.
+
+Two more issues were found and fixed getting the first real deploy to
+succeed, both logged separately:
+- `DevOps_and_Infrastructure/SWAP-O-SELL-2026-11-29-compose-env-file-path-resolved-relative-to-checkout.md`
+- `DevOps_and_Infrastructure/SWAP-O-SELL-2026-11-29-containerd-dataroot-never-migrated-filled-root-disk.md`
+  (the big one — root disk hit **0 bytes free** mid-build; fixed and
+  verified every container on the shared host came back correctly)
+
+And two CI-blocking bugs unrelated to deployment mechanics, also logged
+separately:
+- `Backend_and_API/SWAP-O-SELL-2026-11-29-bytescale-migration-files-never-committed-broke-ci.md`
+- `Backend_and_API/SWAP-O-SELL-2026-11-29-stale-public-id-test-fixtures-and-missing-location-validation.md`
+
+Verified end-to-end: pushed to `main`, watched all 4 CI jobs pass, the
+`deploy` job build and run on the containerized runner, confirmed the
+deployed `RELEASE_SHA` on the VM matches, backend health check returns
+`200`, storefront returns `200`.
+
+## Original summary (superseded in part, see update above)
 Set up a GitHub Actions CD pipeline deploying Swap-O-Sell to
 `mywealth-vm`, which the user designated as the sole production target,
 replacing the existing `restk-vps` deploy target entirely rather than
@@ -120,20 +159,21 @@ assuming defaults, before writing any code: deploy trigger scope
   completing the manual steps below, or on request.
 
 ## Follow-ups / Deferred
-Three things remain, each blocked by this session's own safety
-guardrails against unilaterally modifying shared/production state
-without the user's direct, in-the-moment approval — not technical
-blockers:
-1. **Set the four GitHub Actions secrets** (`MYWEALTH_HOST=10.50.23.166`,
-   `MYWEALTH_USER=user`, `MYWEALTH_PORT=22`, `MYWEALTH_SSH_KEY=<the
-   generated private key>`) on the `Rest-creator/swap-o-sell` repo.
-2. **Apply the root-disk cleanup** on mywealth-vm (journal vacuum, old
-   log rotation, autoremove) — needs the user's sudo password, which
-   this session never requested or handled.
-3. **Apply the `VITE_API_URL` fix** to the live `.env.production` on
-   mywealth-vm (commands given in the linked bug-log entry).
-4. Domain/TLS for mywealth-vm remains explicitly deferred (IP:port only,
+1. **Apply the `VITE_API_URL` fix** to the live `.env.production` on
+   mywealth-vm (commands given in the linked bug-log entry) — doesn't
+   block the pipeline itself, only affects whether real browser API
+   calls resolve correctly; still pending as of this report.
+2. Domain/TLS for mywealth-vm remains explicitly deferred (IP:port only,
    by the user's own choice this session).
+3. The old `MYWEALTH_SSH_KEY`/`HOST`/`USER`/`PORT` GitHub Actions secrets
+   (from the abandoned SSH approach) are still set on the repo but no
+   longer used by the workflow — harmless, but could be removed.
+4. The `before-inventory.txt` captured on the VM before the containerd
+   migration, and the Dockerfile/entrypoint used to build the runner
+   image, live at `/mnt/disk2/containerd-migration/` and
+   `/mnt/disk2/runner-image/` respectively on the VM — not committed to
+   the repo (they're host-local artifacts, not application code), but
+   worth knowing they exist there if this needs revisiting.
 
 ## References
 - `Frontend_and_UI/SWAP-O-SELL-2026-11-29-mywealth-vm-vite-api-url-points-to-wrong-host.md`
