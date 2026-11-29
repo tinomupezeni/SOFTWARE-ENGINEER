@@ -60,6 +60,21 @@ identifiers are UUIDs (`public_id`) layered over stable internal integer PKs.
   `swapapp/0010_productimage_thumbnail_url` creates a column that never
   existed before, so production needs a plain `manage.py migrate` — no
   `--fake` required.
+  API-level testing of the real upload endpoints (not just the
+  `image_processing` unit) then surfaced two **critical pre-existing
+  bugs**, unrelated to the image pipeline itself, that have likely been
+  broken in production this whole time: `ProductCreateSerializer.images`
+  was typed `CharField` so real uploaded photo files were always rejected
+  with 400 "Not a valid string" (only pasted image URLs ever worked —
+  see [[SWAP-O-SELL-2026-11-29-product-image-file-upload-rejected-as-invalid-string]]),
+  and `MessageCreateSerializer` let `content` default to required, so an
+  attachment sent without caption text was always rejected with 400 even
+  though the serializer's own `validate()` already allowed it (see
+  [[SWAP-O-SELL-2026-11-29-attachment-only-messages-rejected-content-required]]).
+  Both are fixed. A third-party static scanner's "unresolved target ...
+  in backend" warnings for `settings.AUTH_USER_MODEL`/`ContentType`/etc.
+  are false positives — `manage.py check` passes clean and
+  `AUTH_USER_MODEL` is correctly set; no such scanner lives in this repo.
 - **In progress / deferred:** Swap-offer **settlement** (inspection, payment
   verification, pickup OTP, product locking, disputes) is explicitly not
   built — accepted offers don't mark inventory sold yet. Scheduled
