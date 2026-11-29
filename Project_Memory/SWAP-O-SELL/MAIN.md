@@ -1,6 +1,6 @@
 # SWAP-O-SELL — Memory Index
 
-**Last updated:** 2026-11-26
+**Last updated:** 2026-11-29
 **Project repo:** /home/shadowe/Projects/swap-o-sell
 **One-line what-it-is:** A swap-plus-cash marketplace (Lovable-bootstrapped storefront + separate admin SPA + Django/DRF backend) where buyers can trade a listing, cash, or both for a seller's item.
 
@@ -42,6 +42,14 @@ identifiers are UUIDs (`public_id`) layered over stable internal integer PKs.
   [[vite-api-url-never-baked-in]]), and the admin SPA serving a blank page
   under its `/admin/` base path because its Nginx config SPA-fallbacks JS/CSS
   asset requests to `index.html` (see [[admin-spa-blank-page]]).
+  Also: a mid-session **Bytescale → self-hosted MinIO/Pillow image
+  pipeline migration** (new `modules/utils` app: `image_processing.py`,
+  `views.py` serving private-bucket media through `/api/media/<key>`) was
+  hardened on 2026-11-29 — pre-decode validation (format/dimension/byte
+  caps, decompression-bomb guard), EXIF/metadata stripping with
+  alpha-aware mode handling, animated-image support for chat attachments,
+  and a size-bounded adaptive compression retry loop, with 11 new unit
+  tests. See [[image-processing-pipeline]].
 - **In progress / deferred:** Swap-offer **settlement** (inspection, payment
   verification, pickup OTP, product locking, disputes) is explicitly not
   built — accepted offers don't mark inventory sold yet. Scheduled
