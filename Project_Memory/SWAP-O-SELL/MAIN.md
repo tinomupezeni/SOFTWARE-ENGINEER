@@ -50,6 +50,16 @@ identifiers are UUIDs (`public_id`) layered over stable internal integer PKs.
   alpha-aware mode handling, animated-image support for chat attachments,
   and a size-bounded adaptive compression retry loop, with 11 new unit
   tests. See [[image-processing-pipeline]].
+  While verifying it, found and fixed two migration-drift bugs: a missing
+  migration for `ProductImage.thumbnail_url`
+  ([[SWAP-O-SELL-2026-11-29-productimage-thumbnail-url-missing-migration]])
+  and five hand-authored indexes (`Product`, `Order`, `ExperimentEvent`,
+  `Payout`) that were never mirrored into their models' `Meta.indexes`
+  ([[SWAP-O-SELL-2026-11-29-orphaned-indexes-missing-from-model-meta]]).
+  `makemigrations --check --dry-run` is now clean (zero drift). Migration
+  `swapapp/0010_productimage_thumbnail_url` creates a column that never
+  existed before, so production needs a plain `manage.py migrate` — no
+  `--fake` required.
 - **In progress / deferred:** Swap-offer **settlement** (inspection, payment
   verification, pickup OTP, product locking, disputes) is explicitly not
   built — accepted offers don't mark inventory sold yet. Scheduled

@@ -46,7 +46,8 @@ the migration was never generated when the field was added.
 - `makemigrations` also wanted to drop two pre-existing indexes
   (`swapapp_prod_status_cat`, `swapapp_prod_stock`) that aren't declared in
   `Product.Meta.indexes` — unrelated drift, left untouched and NOT rolled
-  into this migration; flagged for separate investigation.
+  into this migration; resolved separately, see
+  [[SWAP-O-SELL-2026-11-29-orphaned-indexes-missing-from-model-meta]].
 
 ## Root Cause
 A model field was hand-edited without running `makemigrations` before the
@@ -75,14 +76,15 @@ python manage.py makemigrations swapapp
 → `swapapp/migrations/0010_productimage_thumbnail_url.py`
 
 ### Long-term Fix
-Add the CI guardrail above; separately investigate the
-`swapapp_prod_status_cat` / `swapapp_prod_stock` index drift (not covered
-by this fix).
+Add the CI guardrail above. The `swapapp_prod_status_cat` /
+`swapapp_prod_stock` index drift noted during investigation was resolved
+separately — see
+[[SWAP-O-SELL-2026-11-29-orphaned-indexes-missing-from-model-meta]].
 
 ## Prevention
 - [x] Code changes required (migration added)
 - [ ] CI check to add (`makemigrations --check`)
-- [ ] Investigate unrelated index drift separately
+- [x] Investigate unrelated index drift separately (done, see linked entry)
 
 ## Related Issues
 - Found while verifying zero regressions for the image-processing
