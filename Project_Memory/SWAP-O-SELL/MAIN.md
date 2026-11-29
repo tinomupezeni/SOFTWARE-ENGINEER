@@ -22,13 +22,36 @@ the existing single-product `Order` model. All public-facing user/product
 identifiers are UUIDs (`public_id`) layered over stable internal integer PKs.
 
 ## Current state
-- **Live/deployed:** Production runs on `restk-vps` (Coolify-managed Caddy
-  proxy, Compose project `swaposell`, isolated PostgreSQL 16 on a private
-  network, no host ports published) and was also stood up on `mywealth-vm`
-  for testing (temporary host ports, Apache left untouched). Domain:
-  `swaposell.restksolutions.co.zw` (restk-vps); a second domain
-  `swaposell.hpc.ac.zw` has also been used, which is what surfaced the
-  VITE_API_URL/admin-base-path bugs below.
+- **Live/deployed (changed 2026-11-29):** `mywealth-vm` is now the sole
+  production target (`10.50.23.166`) — `restk-vps` was decommissioned as
+  a deploy target by explicit decision, not kept as a second one. No
+  domain/TLS for this app on mywealth-vm (deliberately deferred, by
+  choice, not oversight): reachable by IP only —
+  storefront `:8080`, admin `:5174`, backend `:8000`. mywealth-vm is a
+  **shared host**: it also runs an unrelated Wazuh SIEM and Greenbone/
+  OpenVAS vulnerability-scanner stack; Apache owns host port 80 and
+  Wazuh's dashboard owns host port 443, both for unrelated purposes —
+  never touch either for this app. App lives at
+  `/mnt/disk2/apps/swap-o-sell` (not `$HOME` — see disk note below).
+  See [[mywealth-vm-cd-pipeline]].
+- **CD pipeline (new, 2026-11-29):** GitHub Actions (`.github/workflows/ci.yml`)
+  now deploys to mywealth-vm on every push to `main` — same proven
+  tarball-over-SSH shape the old restk-vps pipeline used (repo is
+  private, so no git/token lives on the target), via
+  `deploy/deploy-mywealth.sh` + `deploy/compose.mywealth-vm.yml`. Uses a
+  dedicated CI-only deploy key (not anyone's personal key). **Three
+  manual steps are still pending** before this is live — see
+  [[mywealth-vm-cd-pipeline]] for the exact commands: (1) set the
+  `MYWEALTH_*` GitHub secrets, (2) root-disk cleanup on the VM (99% used,
+  628MB free — needs sudo password, not run by the assistant), (3) fix
+  `VITE_API_URL` in the VM's live `.env.production` (see next bullet).
+- **Known bug, fix identified but not yet applied:** mywealth-vm's
+  `VITE_API_URL` is baked to `https://swaposell.hpc.ac.zw/api/`, a
+  domain that resolves to a *different server* (`102.217.49.126`, not
+  this VM) — real browser API calls from the storefront likely fail
+  silently in production right now. Fix: `VITE_API_URL=/api/` (relative,
+  same-origin — matches what `nginx.conf` already proxies). See
+  [[SWAP-O-SELL-2026-11-29-mywealth-vm-vite-api-url-points-to-wrong-host]].
 - **Recently completed:** PostgreSQL migration (replacing a silent SQLite
   fallback), public UUID identifiers for users/products, swap-offer MVP
   (create/accept/decline/withdraw, no settlement yet), messaging UUID
