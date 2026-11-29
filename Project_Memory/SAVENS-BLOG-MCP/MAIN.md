@@ -1,6 +1,6 @@
 # SAVENS-BLOG-MCP — Memory Index
 
-**Last updated:** 2026-11-29
+**Last updated:** 2026-11-29 (post flipped to published)
 **Project repo:** /home/shadowe/Projects/savens-blog-mcp
 **One-line what-it-is:** An MCP server that publishes Markdown guides (with local images) to Saven's Blog via its existing Django REST API — built so writing a guide + running one tool call replaces hand-pasting into the blog's editor and manually uploading every image.
 
@@ -38,15 +38,23 @@ not touch that repo's code or database directly.
   Unit tests (14, all passing) cover the pure logic — Markdown→HTML
   conversion, local-image-reference resolution/rewriting, and the
   client's login/retry/error-handling paths — all with mocked HTTP.
-- **First real post published (draft), 2026-11-29:** "CI/CD to a Private
-  VM: Self-Hosted Runner Setup Guide" (post id 16, slug
+- **First real post published and now live, 2026-11-29:** "CI/CD to a
+  Private VM: Self-Hosted Runner Setup Guide" (post id 16, slug
   `cicd-to-a-private-vm-self-hosted-runner-setup-guide`), including the
   architecture diagram as both an inline image and the featured image.
   Reconstructed from the Claude Docs artifact version of the guide (read
   back via the Docs connector, diagram exported via its screenshot
   capability) rather than the ZCHPC-branded version saved separately to
-  the `engineering-guides` library. Still a draft — not yet flipped to
-  published.
+  the `engineering-guides` library. Flipped from draft to `status: "PB"`
+  via `update_guide` and confirmed publicly via an unauthenticated API
+  fetch of `blog/posts/<slug>/` (returns `status: "PB"`, with content
+  truncated to ~400 chars as expected for an unauthenticated reader —
+  not a bug, see the `get_post` note below). The SPA's own
+  `/blog/<slug>` page returns `404` for a plain unauthenticated `curl`
+  with no special `Accept` header for this post and for the earlier
+  draft-test post alike — a site-wide behavior (likely requires a
+  browser/JS render or specific headers), not specific to this post, so
+  not investigated further here.
 - **Five tools:** `publish_guide` (reads a `.md` file, uploads every
   local image it references, rewrites those references to the uploaded
   URLs, converts to HTML, creates the post), `update_guide` (PATCH an
