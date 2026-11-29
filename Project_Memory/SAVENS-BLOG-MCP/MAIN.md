@@ -35,13 +35,34 @@ not touch that repo's code or database directly.
      multipart part's content type, and the blog's upload endpoint
      validates `image.content_type` exactly — fixed by deriving it via
      `mimetypes.guess_type()` (commit `993b3d3`).
-  Unit tests (10, all passing) cover the pure logic — Markdown→HTML
+  Unit tests (14, all passing) cover the pure logic — Markdown→HTML
   conversion, local-image-reference resolution/rewriting, and the
   client's login/retry/error-handling paths — all with mocked HTTP.
-- **Four tools:** `publish_guide` (the main one — reads a `.md` file,
-  uploads every local image it references, rewrites those references to
-  the uploaded URLs, converts to HTML, creates the post),
-  `upload_image`, `list_categories`, `get_post`.
+- **First real post published (draft), 2026-11-29:** "CI/CD to a Private
+  VM: Self-Hosted Runner Setup Guide" (post id 16, slug
+  `cicd-to-a-private-vm-self-hosted-runner-setup-guide`), including the
+  architecture diagram as both an inline image and the featured image.
+  Reconstructed from the Claude Docs artifact version of the guide (read
+  back via the Docs connector, diagram exported via its screenshot
+  capability) rather than the ZCHPC-branded version saved separately to
+  the `engineering-guides` library. Still a draft — not yet flipped to
+  published.
+- **Five tools:** `publish_guide` (reads a `.md` file, uploads every
+  local image it references, rewrites those references to the uploaded
+  URLs, converts to HTML, creates the post), `update_guide` (PATCH an
+  existing post by slug — only passed fields change; a `markdown_path`
+  replaces the body via the same pipeline), `upload_image`,
+  `list_categories`, `get_post`.
+- **Markdown→HTML now supports GitHub-style task lists**
+  (`pymdownx.tasklist`) — plain `markdown` alone rendered `- [ ]` as
+  literal bracket text instead of real checkboxes, caught while
+  reviewing the first real post before publishing.
+- **`get_post` now authenticates.** Found while verifying the first post:
+  `savens-blog`'s detail serializer deliberately truncates `content` to
+  ~400 chars for unauthenticated requests ("Medium style" preview for
+  logged-out readers — confirmed intentional via the backend's own code
+  comment, not a bug). `get_post` wasn't sending auth, so it silently
+  reported every post as truncated regardless of its real length.
 - **Credentials:** `SAVENS_API_URL`/`SAVENS_EMAIL`/`SAVENS_PASSWORD`
   (+ optional `SAVENS_SITE_URL` for a friendly preview link) read from
   the process environment at startup — set wherever the MCP server is
@@ -63,9 +84,6 @@ not touch that repo's code or database directly.
   setup/usage — that's the primary doc, not duplicated here.
 
 ## Known gaps / don't trust this for
-- `featured_image_path` (separate from inline images) has not itself
-  been exercised end-to-end yet — only the inline-image path
-  (`publish_guide` without a featured image) has a real confirmed test.
 - The `BlogPostCreateView`/`BlogPostRetrieveUpdateDestroyView` permission
   classes were noted as possibly inconsistent in `savens-blog` itself
   (update view's `permission_classes` reads `AllowAny` despite
