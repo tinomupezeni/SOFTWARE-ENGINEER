@@ -347,6 +347,17 @@
   | TESE-MARKET | Medium | Multi-service backend with independent PostgreSQL instances. |
 - **Note:** Added 2026-11-24, derived directly from the successful TESC multi-VM HA staging implementation. Fully rewirable to any project running PostgreSQL on self-hosted VMs.
 
+### 27. CI/CD to Private VMs via Self-Hosted Runners
+- **File:** `27. CI-CD to Private VMs via Self-Hosted Runners.md`
+- **Scope:** How to wire GitHub Actions to a deploy target on a private IP that GitHub-hosted runners can never reach directly — a containerized self-hosted runner installed on the target itself, polling GitHub outbound-only. Full setup (registration, Dockerfile/entrypoint, restart-policy reboot survival, deploy script, workflow) plus the concrete pitfalls hit implementing it for real (SSH-to-private-IP failing silently, Compose's `env_file:` vs `--env-file`, a separate system containerd data-root never migrated alongside Docker's own, `actions/checkout`'s `git clean -ffdx` wiping untracked config, DooD path-matching).
+- **Stack:** GitHub Actions, Docker, Docker Compose, Ubuntu.
+- **Triggers:** Deploy target has no public IP, or a public IP with no port you're willing to open to GitHub; target is inside a VPC/LAN/behind NAT; an SSH-streaming deploy from GitHub Actions fails instantly with no useful error; target VM has no passwordless sudo, ruling out installing the runner as a systemd service directly.
+- **applies_to:**
+  | Project | Fit | Notes |
+  |---|---|---|
+  | SWAP-O-SELL | High | Origin of this guide — implemented 2026-11-29 for `mywealth-vm` (private IP, shared host also running Wazuh/Greenbone/Frugal). See `Project_Memory/SWAP-O-SELL/implementation/mywealth-vm-cd-pipeline.md` and `reports/SWAP-O-SELL-2026-11-29-mywealth-vm-cd-pipeline.md` for the project-specific narrative this was generalized from. |
+- **Note:** Added 2026-11-29. Written against Ubuntu 22.04 + Docker CE; the containerd separate-data-root pitfall (§10.3) is specific to Docker installs that delegate to a system containerd service — check `docker info` vs. the containerd config on any new target before assuming it doesn't apply.
+
 ---
 
 ## Pilot: TESE-MARKET (BFF)
