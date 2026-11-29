@@ -115,3 +115,7 @@ content.
   this session).
 - Reports: see `SOFTWARE-ENGINEER/reports/`, filename prefix
   `SAVENS-BLOG-` (none yet).
+- Sibling project: `Project_Memory/SAVENS-BLOG-MCP/` — a standalone MCP
+  server (separate repo) that publishes Markdown guides to this blog via
+  its existing REST API (`/login/`, `/upload/image/`, `/blog/posts/`).
+  Built 2026-11-29, not yet exercised against this app's real API.
