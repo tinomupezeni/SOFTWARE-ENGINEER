@@ -1,0 +1,117 @@
+# SAVENS-BLOG — Memory Index
+
+**Last updated:** 2026-11-29
+**Project repo:** /home/shadowe/Projects/savens-blog
+**One-line what-it-is:** "Saven's Blog" — a full-stack campus blogging platform (Django + React) with several AI-powered add-on microservices (resume builder, recommendations, AI course, analytics, notifications).
+
+Read this file first, every session, before touching the codebase. It
+should be enough to understand what the project is and why it's built the
+way it is without reading source. If something here is stale or wrong,
+fix it in the same session you notice — don't leave it for later.
+
+## What this project is
+A pnpm + Turborepo monorepo (`savens-monorepo`) centered on a Django REST
+Framework API (`apps/api-core`) and a React/Vite blog frontend
+(`apps/web`), plus a separate admin dashboard (`apps/admin`). Posts,
+comments, likes, and follows are database-backed (PostgreSQL in
+production, SQLite in dev) — not markdown files — authored through a
+Tiptap rich-text editor. What makes it non-standard: it bundles several
+independent Python microservices alongside the core blog (resume
+builder, recommendation engine, AI course generator, analytics,
+notifications), and the blog itself integrates OpenAI/Anthropic for
+writing assistance, semantic search, and RAG-based Q&A over post
+content.
+
+## Current state
+- **Architecture:** monorepo (pnpm workspaces + Turborepo). Apps:
+  `apps/api-core` (Django 4.2 + DRF, JWT auth via
+  `djangorestframework-simplejwt`, PostgreSQL + Redis + Celery),
+  `apps/web` (React 18 + TS + Vite + Tailwind + shadcn/ui + TanStack
+  Query + Tiptap 2), `apps/admin` (React, uses bun), plus
+  `apps/service-resume` (SQLAlchemy + Alembic + WeasyPrint),
+  `apps/service-rec`, `apps/service-ai-course`, `apps/service-analytics`,
+  `apps/service-notifications` — each a standalone Python service with
+  its own `requirements.txt`/Dockerfile. Shared code in
+  `packages/{api,types,ui}`.
+- **Deployment:** heavily deployment-tooled. Multiple Compose files
+  (`infra/docker-compose.{dev,local,prod,vps,deploy,override}.yml`),
+  Nginx + Caddy reverse proxy configs, `.github/workflows/{ci,deploy,logs}.yml`,
+  a `.shipwright.yml`-based deploy tool, and several root-level shell/
+  PowerShell deploy scripts (`deploy-vps.sh`, `full-deploy.sh`,
+  `full-deploy.ps1`, `build-and-push.sh`). Images pushed to Docker Hub
+  under `tinotenda762/savens-*`.
+- **Recently active work (per last 10 commits, as of 2026-11-29):**
+  stabilizing production deployment — a 502 crash-loop caused by a
+  missing `sentry-sdk` dependency (documented in `DEPLOY-SENTRY-FIX.md`,
+  dated "May 26, 2026" — confirm this date against reality before
+  trusting it, it reads like a placeholder/future date), Nginx media
+  routing precedence fixes, Shipwright deploy-config iteration, PWA
+  mobile/precaching optimization, a new smoke-test suite
+  (`smoke_tests/`). Working tree was clean, branch `main`, up to date
+  with origin at last check.
+- **Known broken, not yet fixed — found 2026-11-29, not yet addressed:**
+  `.env.prod` and `.env.vps` are **tracked in git** (not gitignored),
+  containing key names for `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`,
+  `DJANGO_SECRET_KEY`, `JWT_SECRET_KEY`, `POSTGRES_PASSWORD`,
+  `DB_PASSWORD`, `SECRET_KEY_BASE`. Did not inspect the actual values
+  (blocked by this session's own safety guardrail, and not something to
+  casually read regardless) — but even if currently placeholder values,
+  committing files with these exact key names to git history is a
+  standing risk the moment real values are ever filled in, and if the
+  values already ARE real, every past and future viewer of this repo's
+  history has them. Confirmed via `git log --follow`: `.env.vps` has
+  been tracked since the very first commit ("Initial commit: Savens
+  Blog v1"), `.env.prod` since an early commit ("Updated diss") — both
+  are baked into the full git history, not just added recently.
+  `.gitignore` already has `.env`/`.env.local` patterns but — a literal
+  gap, not a deliberate exclusion — neither matches `.env.prod` or
+  `.env.vps`. This needs a decision from the project owner: audit
+  whether real secrets were ever committed (inspect the historical file
+  contents directly, not just the current working tree, in case values
+  changed over time), rotate anything that was ever real, and add both
+  filenames (or a `.env.*` pattern) to `.gitignore` going forward. A
+  rewrite of git history would also be needed to fully scrub any real
+  secret that was committed, since removing the file now doesn't erase
+  it from past commits.
+- **In progress / unclear:** `MONOREPO_IMPLEMENTATION_PLAN.md` and
+  `GAP_ANALYSIS.md` suggest the monorepo restructuring may itself be
+  partially complete. `SUPABASE_TRANSITION_PLAN.md` suggests a possible
+  migration away from self-hosted Postgres — status (planned/abandoned)
+  not yet verified. `PLAN.md` is a 13-week roadmap (recommendation
+  engine → PWA/offline → search/perf → Celery tasks → nginx/infra); no
+  single source of truth yet for what's actually done vs. still pending
+  across the `apps/service-*` directories.
+
+## Map
+- `architecture/` — not yet populated (orientation-only session so far,
+  see Known gaps).
+- `decisions/` — not yet populated.
+- `implementation/` — not yet populated.
+- `prompts/significant-tasks.md` — not yet created.
+- `change-history/` — not yet created.
+
+## Known gaps / don't trust this for
+- This memory set was created 2026-11-29 from a single orientation pass
+  (an Explore-agent survey, not a deep read of any one app's code) —
+  verify anything load-bearing against the actual code before acting on
+  it, especially for any one of the 5 microservices (none individually
+  inspected yet).
+- **Root-level documentation is stale relative to the actual repo
+  structure:** `README.md` and `CLAUDE.md` both describe an older/
+  simpler layout (`blog-backend/`, `blog-frontend-main/`, `admin-main/`,
+  `ResumeMaker/`) that doesn't match the current `apps/*` monorepo
+  layout. Don't trust either file's directory references without
+  cross-checking against the real `apps/` tree.
+- Root also has several loose, likely-ad-hoc Python scripts
+  (`check_db.py`, `seed_db.py`, `test_client.py`, `test_rec_flow.py`,
+  `test_resume_system.py`, `migrate_imports.py`) outside any app
+  directory — not yet determined whether these are still used or dead.
+- The `.env.prod`/`.env.vps` git-tracking issue above is unresolved —
+  treat it as live risk, not a historical note, until addressed.
+
+## Related
+- Bug/issue log entries for this project: see `SOFTWARE-ENGINEER`
+  technical-area folders, filename prefix `SAVENS-BLOG-` (none yet as of
+  this session).
+- Reports: see `SOFTWARE-ENGINEER/reports/`, filename prefix
+  `SAVENS-BLOG-` (none yet).
