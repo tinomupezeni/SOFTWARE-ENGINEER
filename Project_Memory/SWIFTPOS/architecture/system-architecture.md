@@ -16,10 +16,19 @@
   (`GET /api/v1/sync/pull`), executive multi-store KPIs, and a CRM bridge
   for customer lookups. Talks to Postgres in production (see
   `database-architecture.md`).
-- **Website** (`website/`): React + Vite + Tailwind + Bun, built as static
-  assets served by nginx. Marketing/landing page plus the Android APK
-  download. Connected to Lovable — see `website/AGENTS.md` for what Lovable
-  manages there (don't hand-edit anything that file calls out).
+- **Website** (`website/`): React + TanStack Start + Tailwind + Bun.
+  Marketing/landing page plus the Android APK download. Connected to
+  Lovable — see `website/AGENTS.md` for what Lovable manages there (don't
+  hand-edit anything that file calls out). Built via Lovable's
+  `@lovable.dev/vite-tanstack-config`, whose Nitro preset defaults to
+  **Cloudflare Workers** (`cloudflare-module`) — that preset only emits
+  static assets, not a rendered page; `website/Dockerfile` overrides this
+  with `NITRO_PRESET=node-server` to produce a real, self-hostable Node
+  SSR server (`.output/server/index.mjs`) instead, which the Dockerfile
+  runs directly (no nginx). Getting this wrong is a silent failure — see
+  `Frontend_and_UI/SWIFTPOS-2026-11-30-website-served-nginx-default-page.md`.
+  Don't revert this to a static-nginx Dockerfile without re-verifying real
+  page content, not just a 200/health status.
 - **contracts/**: canonical OpenAPI 3.1 + generated Dart DTOs, the single
   source of truth both the Flutter client and the hub backend are meant to
   agree with.
