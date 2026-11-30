@@ -1,6 +1,6 @@
 # LEC Biotec — Memory Index
 
-**Last updated:** 2026-11-26 (later session)
+**Last updated:** 2026-11-30
 **Project repo:** `/home/shadowe/Projects/lec-biotech-ascend` (GitHub:
 `winstonjthinker/lec-biotech-ascend`)
 **One-line what-it-is:** A laboratory-supply e-commerce platform for LEC
@@ -80,6 +80,29 @@ gate), and the admin's palette is literally what's served to visitors
   keyset-paginated), same trade-off as the public endpoint. Admin UI: a
   debounced search box + brand filter, search term in the URL via
   `useSearchParams` (`OrdersScreen.tsx`'s existing convention).
+
+- 2026-11-30: Business direction change in progress — LEC Biotec is moving
+  from a priced storefront to a quotation-request model (client no longer
+  wants prices shown; buyers submit quote requests instead of placing paid
+  orders). Scoped as a 4-PR program (see
+  `reports/LEC-2026-11-30-hide-prices-add-to-quotation.md`). **Done locally,
+  not pushed/merged:** PR1 `winston/LEC-106-hide-prices-show-stock` (strips
+  price/totals from every customer-facing surface, reuses the existing
+  banded `StockPill`/`stock` contract everywhere a price used to show) and
+  PR2 `winston/LEC-107-add-to-quotation-wording` (site_text.py default-string
+  rename, "Add to cart" → "Add to Quotation"). Both fully verified
+  (`npm run verify` + `api:verify` green, 96%+ coverage) on separate branches
+  in separate worktrees. **Not started, blocked on ADR sign-off:** PR3 (a new
+  no-payment `QuoteRequest` lifecycle replacing the priced checkout for
+  customers — needs ADR-021) and PR4 (disposition of `apps/payments`/
+  `pricing.py`/`checkout.py` for the customer path, recommendation is
+  gate-not-delete — needs ADR-022). **Important for future sessions:**
+  `apps/payments` (Paynow) and the VAT/pricing machinery in `apps/orders`
+  are still fully wired and load-bearing as of this note — checkout still
+  prices and can still charge internally, PR1 only stopped *displaying* the
+  numbers. Don't assume payments are gone or optional until PR3/PR4 land.
+  ProjectFlow tasks tracking this: `041a028b` (prices) and `ef930e84`
+  (Add to Quotation wording).
 
 ## Map
 
