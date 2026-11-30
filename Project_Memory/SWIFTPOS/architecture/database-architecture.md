@@ -42,11 +42,11 @@ correctly via `\dt`.
   pull endpoint
 - `exchange_rate_policies` — USD/ZWG rate history
 
-**Production credentials/volume:** on `hbca-vps`, Postgres data lives in a
+**Production credentials/volume:** on `restk-vps`, Postgres data lives in a
 named Docker volume (`hub-data`, mapped to
-`/var/lib/postgresql/data`) — Docker's data-root on that host is already on
-`/sdb-disk` (734G free), not the host's root filesystem (87% full), so this
-doesn't need a separate bind-mount override. Credentials are in `.env` on
+`/var/lib/postgresql/data`) — Docker's data-root on that host is
+`/var/lib/docker` on the main filesystem (128G free, 44% used), which is
+fine for this volume's size. Credentials are in `.env` on
 the host (not in git); see `.env.example` in the repo root for the shape.
 
 Cross-reference `DevOps_and_Infrastructure/` for any future Postgres-level

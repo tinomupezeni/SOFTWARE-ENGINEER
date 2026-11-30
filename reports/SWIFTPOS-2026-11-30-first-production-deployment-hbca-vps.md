@@ -3,16 +3,30 @@
 **Date:** 2026-11-30
 **Project:** SwiftPOS
 **Type:** Deployment / Architecture Decision
-**Status:** Completed (pending DNS cutover)
+**Status:** Superseded — see
+`SWIFTPOS-2026-11-30-corrected-deployment-restk-vps.md`
+
+> **This deployment target was wrong.** `hbca-vps` was the wrong host —
+> `restk.tech` DNS actually wildcards to a different host, `restk-vps`
+> (159.198.42.231); `hbca-vps` only serves `probitas.restk.tech` via an
+> explicit override. The user caught this immediately after this report
+> was written. Everything described below on `hbca-vps` was fully
+> reverted the same session (containers removed, Caddy config restored
+> from backup, images deleted, project directory removed) and redeployed
+> correctly to `restk-vps` — see the superseding report for that account
+> and for a related Caddy pitfall (in-memory ACME backoff) hit during the
+> correction. This report is kept for the record of the decisions made
+> (database migration, Android signing, deploy style) which carried over
+> unchanged to the corrected deployment; only the *target host* and its
+> routing details below are wrong.
 
 ## Summary
 Deployed SwiftPOS's hub backend and marketing/download website to the
 shared `hbca-vps` host for the first time, migrating the hub API's
 database from SQLite to Postgres, generating a real Android release
 signing identity, and building the first signed release APK to serve from
-the website. The stack is live and healthy on the host; only the public
-DNS records for the two new subdomains remain outstanding (owner action,
-not something this session had credentials for).
+the website. The stack was live and healthy on the host; **this host
+later turned out to be the wrong one** — see the superseding report.
 
 ## Context / Trigger
 User asked to check the `hbca-vps` host in preparation for deploying
