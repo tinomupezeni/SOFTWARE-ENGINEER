@@ -59,6 +59,20 @@ project explicitly defaults to "design for the worker's worst day."
   ledger (didn't exist before) and fixed a stale "Bulawayo" display
   fallback found along the way. See `decisions/suburb-data-sourcing.md` and
   `reports/MARITCHO-2026-12-01-nationwide-suburb-coverage.md`.
+- **2026-12-01 (same day, separate fixes):** Two user-reported bugs fixed.
+  (1) Dual-role accounts (same person as buyer and worker) could offer on
+  and book their own posted job — no check anywhere compared `worker_id` to
+  `job.buyer_id`. Added `own_job_eligibility()` in `eligibility.py`, wired
+  into every surface that lets a worker see/offer/book a job, plus filtered
+  out of the open-jobs feed and search. See
+  `Backend_and_API/MARITCHO-2026-12-01-dual-role-accounts-could-offer-on-and-book-own-jobs.md`.
+  (2) Web's suburb write-in combobox silently saved unresolvable suburbs as
+  an arbitrary fixed suburb ("Entumbane", from alphabetically-first-in-list)
+  instead of asking the user to pick a real one. `resolveSuburbForJob` now
+  returns `isKnownSuburb: boolean`; `PostJobScreen` blocks submission with a
+  clear error when it's `false`. Mobile was never affected (strict
+  dropdown, no write-in path). See
+  `Frontend_and_UI/MARITCHO-2026-12-01-unresolved-suburb-write-ins-silently-saved-as-fixed-suburb.md`.
 
 ## Map
 - `architecture/` — what the system looks like now (components, data flow,
