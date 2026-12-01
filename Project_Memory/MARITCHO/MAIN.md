@@ -1,6 +1,6 @@
 # MARITCHO — Memory Index
 
-**Last updated:** 2026-11-25
+**Last updated:** 2026-12-01
 **Project repo:** /home/shadowe/Projects/MARITCHO (GitHub: Rest-creator/MARITCHO)
 **One-line what-it-is:** An "inDrive-style" marketplace matching buyers who
 post jobs (trade/skill, suburb, budget) to local workers who quote and get
@@ -48,6 +48,17 @@ project explicitly defaults to "design for the worker's worst day."
   generated dynamic 1200x630 OpenGraph cards, defensive same-site redirection
   via `safeNextPath` (`?next=`), updated `openapi.yaml` contract spec, and
   added structured logging and typing cleanup.
+- **2026-12-01:** Widened suburb coverage from the 6-suburb Bulawayo pilot
+  to nationwide (~2,100 suburbs/towns), sourced offline from the GeoNames
+  `ZW` populated-places dump rather than a live geocoding API (ADR-012,
+  `CORE-009`). New `city`/`province` columns on `suburbs`; `/suburbs` gets
+  its own higher limit cap (3000, up from the shared 200) plus `search`/
+  `city` filters; web and mobile both updated to fetch the full set and
+  cache it client-side, unchanged from the existing fetch-once-match-locally
+  picker design. Also created the repo's `FEATURES.md` web/mobile parity
+  ledger (didn't exist before) and fixed a stale "Bulawayo" display
+  fallback found along the way. See `decisions/suburb-data-sourcing.md` and
+  `reports/MARITCHO-2026-12-01-nationwide-suburb-coverage.md`.
 
 ## Map
 - `architecture/` — what the system looks like now (components, data flow,
