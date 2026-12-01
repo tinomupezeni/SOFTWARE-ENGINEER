@@ -73,6 +73,23 @@ project explicitly defaults to "design for the worker's worst day."
   clear error when it's `false`. Mobile was never affected (strict
   dropdown, no write-in path). See
   `Frontend_and_UI/MARITCHO-2026-12-01-unresolved-suburb-write-ins-silently-saved-as-fixed-suburb.md`.
+- **2026-12-01 (same day, follow-up feature):** Added an inDrive-style map
+  to "Where is the job?" on web (`WEB-025`, ADR-013) — `LocationMap`
+  (Leaflet + free OpenStreetMap tiles, no API key/billing, same reasoning
+  as ADR-012's rejection of a live geocoding API). Picking a suburb
+  suggestion recenters the map (preview only); tapping/dragging the pin
+  sets the confirmed GPS pin via the existing `findNearestSuburb` reverse-
+  lookup. Mobile has no equivalent yet (flagged `missing` in `FEATURES.md`
+  with a note, not silently left looking like parity). **Known loose end:**
+  the dev sandbox had a pre-existing root-owned `node_modules/@img` and
+  `node_modules/@types` blocking a normal `npm install`; the new deps
+  (`leaflet`, `react-leaflet`, `@react-leaflet/core`, `@types/leaflet`) were
+  validated by manually extracting their published tarballs into
+  `node_modules` (build/typecheck/lint/tests all passed), but
+  `package-lock.json` was never regenerated — **a real `npm install` is
+  still needed** once `node_modules` ownership is fixed, before this is
+  safe to treat as a normal, reproducible dependency state. See
+  `reports/MARITCHO-2026-12-01-indrive-style-map-location-picker.md`.
 
 ## Map
 - `architecture/` — what the system looks like now (components, data flow,
