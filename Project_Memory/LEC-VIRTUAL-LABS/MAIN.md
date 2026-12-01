@@ -34,8 +34,12 @@ feature, not as an independent product.
 - **Production:** `https://hbca.tech/vlabs`, API at `https://hbca.tech/vlabs/api/`,
   blue-green deploy on `hbca-vps` (see
   `intelligent_memory_management/architecture/deploy-runbook.md`). Latest
-  deploy: `3d470e6` to green (2026-11-30), includes independent student
-  sign-up (ADR-009) and the electronics labs subject.
+  deploy: `acc0849` to blue (2026-12-01) — the APK localhost fix and mobile
+  independent-signup port below are live in production. Verified post-cutover:
+  site 200, API 401, live APK download confirmed via `strings` to contain
+  only the production API URL. Still needs a manual sign-in smoke test and
+  on-device Android check (not done by the agent — no device/credentials
+  available).
 - **Mobile app parity:** tracked at two levels —
   `FEATURES.md` (repo root) for a quick feature-level table, and
   `mobile_flutter/planning/screen_inventory.yaml` for screen/field-level
