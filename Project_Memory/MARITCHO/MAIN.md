@@ -90,6 +90,21 @@ project explicitly defaults to "design for the worker's worst day."
   still needed** once `node_modules` ownership is fixed, before this is
   safe to treat as a normal, reproducible dependency state. See
   `reports/MARITCHO-2026-12-01-indrive-style-map-location-picker.md`.
+- **2026-12-01 (same day, mobile parity follow-up):** Built the Flutter
+  equivalent of the above (`APP-004`) — `suburb_matching.dart` (Dart port of
+  web's fuzzy matcher, test-verified against the same cases),
+  `LocationMap`/`LocationPicker` (`flutter_map` + free OSM tiles) for job
+  posting, `SuburbSearchField` (search-only, no map) for worker
+  service-area setup. **Bugs found and fixed along the way:** both
+  screens' "use my location" buttons were non-functional placeholders
+  (picked `suburbs.first`, never touched GPS — see
+  `Mobile_Apps/MARITCHO-2026-12-01-fake-use-my-location-buttons.md`); and
+  mobile never sent `latitude`/`longitude` to `POST /jobs/request` at all
+  (unlike web, ADR-004) — now does. Remaining gap: mobile's map pin isn't
+  draggable like web's (`flutter_map` has no built-in marker drag) — tap
+  again to move it; tracked in `FEATURES.md`, not silently implied as full
+  parity. See
+  `reports/MARITCHO-2026-12-01-flutter-map-location-picker.md`.
 
 ## Map
 - `architecture/` — what the system looks like now (components, data flow,
