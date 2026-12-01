@@ -80,15 +80,18 @@ project explicitly defaults to "design for the worker's worst day."
   suggestion recenters the map (preview only); tapping/dragging the pin
   sets the confirmed GPS pin via the existing `findNearestSuburb` reverse-
   lookup. Mobile has no equivalent yet (flagged `missing` in `FEATURES.md`
-  with a note, not silently left looking like parity). **Known loose end:**
-  the dev sandbox had a pre-existing root-owned `node_modules/@img` and
-  `node_modules/@types` blocking a normal `npm install`; the new deps
-  (`leaflet`, `react-leaflet`, `@react-leaflet/core`, `@types/leaflet`) were
-  validated by manually extracting their published tarballs into
-  `node_modules` (build/typecheck/lint/tests all passed), but
-  `package-lock.json` was never regenerated — **a real `npm install` is
-  still needed** once `node_modules` ownership is fixed, before this is
-  safe to treat as a normal, reproducible dependency state. See
+  with a note, not silently left looking like parity). **Resolved same
+  day:** `frontend/node_modules/@img`/`@types` are still root-owned in this
+  dev sandbox (never fixed), but `package-lock.json` was properly
+  regenerated anyway, in an isolated temp directory with npm upgraded to
+  v11 (the project's local npm, v9.2.0, hit an arborist bug —
+  `Cannot read properties of null (reading 'edgesOut')` — resolving this
+  dependency graph; v11 does not), then copied in and verified with a
+  clean `npm ci`. The sandbox's own `node_modules` is still stale/manually
+  patched and shouldn't be trusted for local dev in a future session until
+  someone runs `sudo chown -R <user>:<user> frontend/node_modules && npm
+  install` there — but the committed `package-lock.json` itself is now
+  correct and is what production actually builds from. See
   `reports/MARITCHO-2026-12-01-indrive-style-map-location-picker.md`.
 - **2026-12-01 (same day, mobile parity follow-up):** Built the Flutter
   equivalent of the above (`APP-004`) — `suburb_matching.dart` (Dart port of
@@ -105,6 +108,18 @@ project explicitly defaults to "design for the worker's worst day."
   again to move it; tracked in `FEATURES.md`, not silently implied as full
   parity. See
   `reports/MARITCHO-2026-12-01-flutter-map-location-picker.md`.
+- **2026-12-01 (same day, deployed to production):** All of the above
+  (nationwide suburbs, self-booking guard, suburb-fallback fix, web + the
+  package-lock.json regeneration) shipped to production via
+  `deploy/production/deploy.sh` — image tag `4f1530e1568a`, migration
+  `f28b6c913d57` applied, pre-deploy backup taken automatically, all health
+  checks (db, redis, api, pgvector, frontend) passed, public smoke check
+  passed. Confirmed live: `GET /api/suburbs?city=Harare` returns real
+  nationwide data. Mobile (Flutter) changes ship with the next app
+  build/release, not this web/backend deploy. Noticed, unrelated to this
+  deploy: a Postgres collation-version-mismatch warning on the production
+  DB — flagged, not fixed, see
+  `DevOps_and_Infrastructure/MARITCHO-2026-12-01-postgres-collation-version-mismatch.md`.
 
 ## Map
 - `architecture/` — what the system looks like now (components, data flow,
