@@ -215,6 +215,33 @@ gate), and the admin's palette is literally what's served to visitors
   started yet:** everything else noted above (storefront quote form,
   `/quote/[token]` page, quote-lookup page, ProjectFlow wiring, ADR-022).
 
+- 2026-12-02 (same day, continued further still): built the **storefront
+  request-a-quote form**, same branch (`winston/LEC-111-quote-request-lifecycle`,
+  commit `7ca572e`, local only, not pushed). `/request-a-quote` — repeatable
+  item rows (description, quantity, optional unit/catalogue-number/notes),
+  an overall message, preferred currency — posting to the existing
+  `POST /api/v1/quote-requests`; `/request-a-quote/:id` is the landing page
+  after sending one. No price anywhere in this flow, by design (ADR-021).
+  Signing in is required to submit, same rule as the cart, but nothing
+  typed is lost: drafted items stay in local component state and
+  `AuthPanel` renders inline rather than redirecting, mirroring Quick
+  Order's pattern exactly (not the cart drawer's auto-replay-on-sign-in
+  pattern, which needs a global store this form doesn't have). Added a new
+  `quote.*` site-text area (`apps/api/apps/content/site_text.py`, ~45 new
+  keys) and a `header.request_quote` nav link in `Navbar.tsx` — points at
+  the new form rather than the WhatsApp quote link, which still exists
+  unchanged. `packages/api-client/src/site.ts` gained `submitQuoteRequest`/
+  `quoteRequest` wrappers and `QuoteRequest`/`QuoteRequestItem`/
+  `SubmitQuoteRequest`/`QuoteRequestItemInput` type exports (no codegen
+  needed — the OpenAPI schema already had these shapes from the backend
+  session). `npm run verify` and `api:verify` both green (285/285
+  storefront tests, 9 new; 1176/1176 API, 96.25% coverage; 166/166 admin
+  unaffected). **Not started yet:** the customer-facing `/quote/[token]`
+  accept/decline page (the big remaining piece — pricing a request and
+  turning accepted lines into a `quote_fulfillment` order happens there),
+  the quote-lookup page for a lost email, and ProjectFlow's own side of the
+  integration (other developer's track).
+
 ## Map
 
 - `architecture/` — not yet filled in beyond this file; the project's own
