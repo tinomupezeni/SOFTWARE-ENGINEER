@@ -12,14 +12,12 @@ Dzidzo is a standalone rural-first education companion grounded in Peter Tembo's
 ## Current state
 - **2026-12-02:** MVP v0.1 foundation built and verified locally:
   - `PRD.md`, `ARCHITECTURE.md`, `README.md` written at repo root.
-  - 3 canonical starter Topic Packs extracted from the source PDFs into `content/packs/`:
-    - `eng-f3-ch02-organic-farming.json` (4.6 KB gzipped)
-    - `sn-4007-n2018-p1-rondedzero-nzwisiso.json` (3.9 KB gzipped)
-    - `teacher-pd-rural-agency-tpack.json` (2.9 KB gzipped)
-  - Lean FastAPI backend (`backend/`) with SQLite dev / Postgres prod support, structured JSON logging, `/health/live`, `/health/ready`, gzipped pack API, idempotent `/api/v1/sync`, and ZIMSEC English/Shona rubric feedback engine. `pytest` passes (3/3).
-  - Offline-first React + Vite + TypeScript + Dexie + `vite-plugin-pwa` frontend (`frontend/`) with Teacher Mode (Chalkboard Script, No-Phone Homework Bridge, Oral/Registers, ZIMSEC Quick-Marker, Offline Notes), Student Mode (Reader, Offline Auto-Marked Drills, Composition Planner + Queue-for-Feedback), Shared-Phone Profiles, and Sync Inbox. Production PWA build passes (`104.4 KB` total gzipped shell + 3 bundled packs; `sw.js` generated).
-- **Dockerized & running locally:** `docker-compose.yml` runs `dzidzo-postgres` (PG 16), `dzidzo-backend` (`127.0.0.1:8086`), and `dzidzo-web` (Nginx PWA + API proxy on `http://localhost:8085`), all 3 healthy and verified end-to-end.
-- **Not yet deployed:** Local Docker stack verified; no production VPS provisioned yet.
+  - 10 canonical starter Topic Packs in `content/packs/` (4 Form 3 English Book 3 chapters, 1 Primary Grade 6–7 English pack, 3 O-Level Shona 4007 past-paper packs, 2 Teacher Agency Micro-PD packs) + self-hosted `Plus Jakarta Sans` & `Inter` offline fonts.
+- **Deployed & live on `hbca-vps` (`209.209.42.142`):**
+  - Path: `~/projects/dzidzo` (`dzidzo-postgres`, `dzidzo-backend`, `dzidzo-web` — all 3 healthy).
+  - Public URL: `http://209.209.42.142:8085` (externally verified: `/`, `/health/ready`, `/api/v1/packs` returning 10 packs).
+  - Not yet behind Caddy HTTPS (needs a subdomain pointed to `209.209.42.142` for full mobile PWA Service Worker install over HTTPS).
+  - Note: `vps-tino` (`chemglee-vps`, `93.127.143.153`) was skipped because `/` is 100% full (`517 MB` free; `106 GB` in `~/backups` + `17.3 GB` reclaimable Docker cache).
 
 ## Map
 - Repo root `PRD.md` and `ARCHITECTURE.md` hold the canonical product and technical specifications.
