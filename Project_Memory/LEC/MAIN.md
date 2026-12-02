@@ -123,6 +123,34 @@ gate), and the admin's palette is literally what's served to visitors
   `src/hooks/`, not `features/marketing/` — don't recreate a second copy in
   marketing if you forget this.
 
+- 2026-12-02 (separate session, same day): Added a `customer_reviews` CMS
+  section type — **LEC-110** (LEC-109 was already in use by the scroll-reveal
+  work above when this session started; next free number used instead),
+  branch `winston/LEC-110-customer-reviews-section`. Reviewer cards (name,
+  1-5 integer star rating, comment, optional role), following the
+  `testimonials` section's exact registration pattern in
+  `apps/api/apps/content/sections.py` (serializer + `Field` descriptors +
+  `starter`, zero bespoke admin code — the rating field becomes a `number`
+  input purely because `_editor_type` already maps `IntegerField` →
+  `"number"`). Frontend:
+  `apps/storefront/src/features/content/sections/CustomerReviewsSection.tsx`,
+  wired into `SectionRenderer.tsx`'s type map; responsive card grid
+  (`sm:grid-cols-2 lg:grid-cols-3`) using `cardGlass`/`groundClass` tokens,
+  decorative SVG stars plus an accessible `role="img" aria-label` built from
+  a new `marketing.review_rating` site-text key (`"{rating} out of 5
+  stars"`); renders nothing when the reviews list is empty (no heading or
+  empty-state chrome), per the content gate. **Plain `comment` field, not
+  richtext**: a review is a short, single-voice sentence, not formatted
+  copy — richtext stays reserved for admin-authored body copy (articles),
+  and giving a review markdown invites pasting more than a customer said.
+  Real reviews are not available, so the seed (`seed_content.py`, About
+  page, right after the existing `testimonials`/CEO-quote section) carries
+  two obviously-placeholder rows ("Placeholder Reviewer" / "Placeholder
+  Reviewer Two", comment text explicitly reads "this is placeholder
+  content ... via the admin"). See
+  `reports/LEC-2026-12-02-customer-reviews-section.md` for the full
+  write-up; no bug was found in this session.
+
 ## Map
 
 - `architecture/` — not yet filled in beyond this file; the project's own
