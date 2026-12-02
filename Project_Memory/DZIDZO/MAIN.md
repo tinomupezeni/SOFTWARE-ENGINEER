@@ -18,7 +18,8 @@ Dzidzo is a standalone rural-first education companion grounded in Peter Tembo's
     - `teacher-pd-rural-agency-tpack.json` (2.9 KB gzipped)
   - Lean FastAPI backend (`backend/`) with SQLite dev / Postgres prod support, structured JSON logging, `/health/live`, `/health/ready`, gzipped pack API, idempotent `/api/v1/sync`, and ZIMSEC English/Shona rubric feedback engine. `pytest` passes (3/3).
   - Offline-first React + Vite + TypeScript + Dexie + `vite-plugin-pwa` frontend (`frontend/`) with Teacher Mode (Chalkboard Script, No-Phone Homework Bridge, Oral/Registers, ZIMSEC Quick-Marker, Offline Notes), Student Mode (Reader, Offline Auto-Marked Drills, Composition Planner + Queue-for-Feedback), Shared-Phone Profiles, and Sync Inbox. Production PWA build passes (`104.4 KB` total gzipped shell + 3 bundled packs; `sw.js` generated).
-- **Not yet deployed:** Local dev/pilot build only; no production VPS or Postgres instance provisioned yet.
+- **Dockerized & running locally:** `docker-compose.yml` runs `dzidzo-postgres` (PG 16), `dzidzo-backend` (`127.0.0.1:8086`), and `dzidzo-web` (Nginx PWA + API proxy on `http://localhost:8085`), all 3 healthy and verified end-to-end.
+- **Not yet deployed:** Local Docker stack verified; no production VPS provisioned yet.
 
 ## Map
 - Repo root `PRD.md` and `ARCHITECTURE.md` hold the canonical product and technical specifications.
