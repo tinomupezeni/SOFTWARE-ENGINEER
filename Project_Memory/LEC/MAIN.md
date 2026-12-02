@@ -1,6 +1,6 @@
 # LEC Biotec — Memory Index
 
-**Last updated:** 2026-11-30
+**Last updated:** 2026-12-02
 **Project repo:** `/home/shadowe/Projects/lec-biotech-ascend` (GitHub:
 `winstonjthinker/lec-biotech-ascend`)
 **One-line what-it-is:** A laboratory-supply e-commerce platform for LEC
@@ -103,6 +103,25 @@ gate), and the admin's palette is literally what's served to visitors
   numbers. Don't assume payments are gone or optional until PR3/PR4 land.
   ProjectFlow tasks tracking this: `041a028b` (prices) and `ef930e84`
   (Add to Quotation wording).
+
+- 2026-12-02: Added a slide-in/slide-out scroll reveal to the catalogue grid
+  (`ProductCard`), the catalogue/sector landing header (`CatalogueLanding`),
+  and cart line items (`CartLines`' `LineRow`) — LEC-109, PR #72 (open, not
+  merged). `useReveal` moved from `apps/storefront/src/features/marketing/`
+  to `apps/storefront/src/hooks/useReveal.ts` so non-marketing features
+  don't reach into the marketing folder; every existing marketing caller
+  (ProductsShowcase, HeroSection, SectorsSection, StemSection, TrustBar,
+  CtaSection, IntroSection, TestimonialsSection, DifferentiatorsSection,
+  `useSlideRotation`, `Footer`) was repointed to the new path with no
+  behavior change — they still default to `once: true` (reveal once, stay
+  revealed). The new catalogue/cart surfaces use `once: false`, so they
+  genuinely slide back out once scrolled past, via a plain Tailwind class
+  toggle (`revealClass` in `useReveal.ts`) rather than framer-motion, to
+  keep per-card cost near zero on a long grid. See
+  `reports/LEC-2026-12-02-scroll-reveal-hook-relocation.md` for the full
+  write-up. **Important for future sessions:** `useReveal` now lives in
+  `src/hooks/`, not `features/marketing/` — don't recreate a second copy in
+  marketing if you forget this.
 
 ## Map
 
