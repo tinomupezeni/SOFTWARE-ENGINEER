@@ -242,6 +242,34 @@ gate), and the admin's palette is literally what's served to visitors
   the quote-lookup page for a lost email, and ProjectFlow's own side of the
   integration (other developer's track).
 
+- 2026-12-02 (same day, continued further still): built the customer-facing
+  accept/decline flow, same branch (`winston/LEC-111-quote-request-lifecycle`,
+  commit `8a570e2`, local only, not pushed). Rather than a separate
+  `/quote/[token]` route, it extends the existing `/request-a-quote/:id`
+  status page: the backend's `POST /quote-requests/{id}/respond` is
+  session-authenticated against a UUID, not a bearer token in a URL, so a
+  separate token-based page would not have matched the real contract. New
+  unpriced `GET /api/v1/quote-requests/delivery-options?address_id=`
+  endpoint, because checkout's own `delivery-options` requires and prices
+  against a cart that quote acceptance never has (delivery on a
+  `quote_fulfillment` order is always free). `AcceptDeclinePanel` reuses
+  checkout's `AddressForm`/`useAddresses` and its address/delivery
+  radio-list pattern directly. Partial acceptance is first-class: each
+  priced item is its own checkbox + quantity field (defaulted
+  checked/full), an unchecked item is simply excluded, and a typed
+  quantity clamps to [1, quoted quantity] before submit. Decline takes an
+  optional reason. 23 new `quote.*` site-text keys for the accept/decline
+  copy. `QuoteRequestAcceptResult` is hand-typed rather than generated,
+  since the respond view's `@extend_schema` documents only the
+  decline-shaped response (a pre-existing gap from the earlier backend
+  piece, worth fixing next time that view is touched, not addressed here).
+  `npm run verify` and `api:verify` both green (20/20 storefront
+  quote-requests tests, 11 new; 1180/1180 API, 96.26% coverage). See
+  `reports/LEC-2026-12-02-storefront-quote-accept-decline.md`. **Not
+  started yet:** the quote-lookup-by-email page
+  (`docs/QUOTE_INTEGRATION_PLAN.md` section 4.2) and ProjectFlow's own
+  side of the integration (other developer's track).
+
 ## Map
 
 - `architecture/` — not yet filled in beyond this file; the project's own
