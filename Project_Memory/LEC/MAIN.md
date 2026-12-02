@@ -190,6 +190,31 @@ gate), and the admin's palette is literally what's served to visitors
   `reports/LEC-2026-12-02-adr-021-quote-request-lifecycle.md` and
   `reports/LEC-2026-12-02-quote-fulfillment-lifecycle-implementation.md`.
 
+- 2026-12-02 (same day, continued further): built the staff **Quote
+  requests admin inbox** on the same branch
+  (`winston/LEC-111-quote-request-lifecycle`, commit `b8efd8f`, local only,
+  not pushed). Backend: `AdminQuoteRequestListView`/`DetailView`/
+  `CancelView` under `/api/v1/admin/quote-requests/`, gated by two new
+  capabilities, `quote_requests.read`/`quote_requests.write`
+  (`apps/accounts/capabilities.py`, editor and above — no capability
+  existed for this app before). `services.staff_cancel` only works from
+  `CANCELLABLE` (submitted/sent_to_pm/quoted); once ProjectFlow has quoted
+  and the customer has responded, the admin can view but not act.
+  Frontend: `apps/admin/src/features/quote-requests/` —
+  `QuoteRequestsScreen` (list, status filter in the URL, same convention as
+  Orders) and `QuoteRequestScreen` (detail: items, history, the one
+  withdraw action with its own inline confirm step), both mirroring
+  `OrdersScreen`/`OrderScreen` structurally. New sidebar entry "Quote
+  requests". `npm run verify` and `api:verify` both green (1176/1176 API
+  tests, 96.25% coverage; 276/276 storefront; 166/166 admin, 11 new).
+  **Pre-existing gap fixed in passing (not introduced this session):**
+  `OrderScreen.tsx`'s `MOVE_LABELS`/`STATUS_LABELS` maps were missing the
+  `confirmed` status added by ADR-021 earlier the same day, which `tsc`
+  only now caught because this session ran a full type-check across both
+  admin and api-client — added `"Confirm"`/`"Confirmed"` entries. **Not
+  started yet:** everything else noted above (storefront quote form,
+  `/quote/[token]` page, quote-lookup page, ProjectFlow wiring, ADR-022).
+
 ## Map
 
 - `architecture/` — not yet filled in beyond this file; the project's own
