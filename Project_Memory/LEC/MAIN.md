@@ -165,12 +165,30 @@ gate), and the admin's palette is literally what's served to visitors
   no-payment logic into existing `Order.status` values. Accepting a
   ProjectFlow-sourced quote creates the order directly, at the quoted
   price — no cart step at all. `docs/state-machines.md` updated with both
-  new (proposed) rows per ADR-020's registry rule. **No code written yet**
-  — next session should get ADR-021 accepted first, then implement per
-  `QUOTE_INTEGRATION_PLAN.md` §4.2 as its own branch/directive. ADR-022
-  (payments/pricing disposition, PR4) is still separately deferred and
-  untouched. See
-  `reports/LEC-2026-12-02-adr-021-quote-request-lifecycle.md`.
+  new (proposed) rows per ADR-020's registry rule.
+
+- 2026-12-02 (same day, continued): user approved and the backend was
+  **implemented and tested** on branch `winston/LEC-111-quote-request-lifecycle`
+  (commit `a4a607c`, local only, not pushed). ADR-021 is now **Accepted**.
+  `Order` gained `kind` (`standard`/`quote_fulfillment`) and a `confirmed`
+  status; `apps.orders.services.create_quote_fulfillment_order` places a
+  no-payment order straight into `confirmed`, reusing stock reservation,
+  `OrderEvent` history and the admin screens. New `apps.quote_requests` app
+  holds the pre-price `QuoteRequest` lifecycle with its own table-and-door.
+  `pm_client.py` is the (currently no-op, since no `PM_API_BASE_URL`/
+  `PM_API_KEY` configured) transport seam for the real ProjectFlow call,
+  modeled on `apps.payments.gateway`'s style. Full `api:verify` green
+  (1164/1164 tests, 96.21% coverage). **Bug found and fixed during TDD**
+  (not pre-existing): `respond_accept`'s first draft wrapped the whole
+  function including the expiry check in one `@transaction.atomic`, so
+  raising `QUOTE_EXPIRED` rolled back the `expired` status write along with
+  it — split into a short expiry-only transaction plus a separate
+  `_accept_locked` helper. **Not started yet:** all frontend work (quote
+  form, `/quote/[token]` page, item-selection UI) and anything on the
+  ProjectFlow repo side (other developer's track). ADR-022 (PR4,
+  payments/pricing disposition) remains untouched. See
+  `reports/LEC-2026-12-02-adr-021-quote-request-lifecycle.md` and
+  `reports/LEC-2026-12-02-quote-fulfillment-lifecycle-implementation.md`.
 
 ## Map
 
