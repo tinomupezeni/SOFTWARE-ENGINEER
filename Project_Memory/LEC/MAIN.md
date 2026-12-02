@@ -151,6 +151,27 @@ gate), and the admin's palette is literally what's served to visitors
   `reports/LEC-2026-12-02-customer-reviews-section.md` for the full
   write-up; no bug was found in this session.
 
+- 2026-12-02 (separate session): A new website ⇄ ProjectFlow quote
+  integration was scoped. `docs/QUOTE_INTEGRATION_SPEC.md` (generic,
+  multi-tenant) was reconciled against ProjectFlow's actual architecture
+  (single-tenant, `Workspace`-organized Django app — not a generic PM
+  system) into `docs/QUOTE_INTEGRATION_PLAN.md`. This turned out to be
+  **PR3** of the paused program noted above (hide-prices/add-to-quotation):
+  drafted **ADR-021** (`docs/decisions/ADR-021-quote-request-lifecycle.md`,
+  Status: **Proposed, not yet accepted**) to unblock it — a new
+  `QuoteRequest` model (pre-price ask) plus an `Order.kind` discriminant
+  (`standard` vs. new `quote_fulfillment`, no payment states, never
+  refund-on-cancel) rather than a second `Order`-shaped model or folding
+  no-payment logic into existing `Order.status` values. Accepting a
+  ProjectFlow-sourced quote creates the order directly, at the quoted
+  price — no cart step at all. `docs/state-machines.md` updated with both
+  new (proposed) rows per ADR-020's registry rule. **No code written yet**
+  — next session should get ADR-021 accepted first, then implement per
+  `QUOTE_INTEGRATION_PLAN.md` §4.2 as its own branch/directive. ADR-022
+  (payments/pricing disposition, PR4) is still separately deferred and
+  untouched. See
+  `reports/LEC-2026-12-02-adr-021-quote-request-lifecycle.md`.
+
 ## Map
 
 - `architecture/` — not yet filled in beyond this file; the project's own
