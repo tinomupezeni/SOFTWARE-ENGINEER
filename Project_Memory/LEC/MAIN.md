@@ -1,6 +1,6 @@
 # LEC Biotec — Memory Index
 
-**Last updated:** 2026-12-02
+**Last updated:** 2026-12-02 (PRs #69/#70/#71/#75 merged)
 **Project repo:** `/home/shadowe/Projects/lec-biotech-ascend` (GitHub:
 `winstonjthinker/lec-biotech-ascend`)
 **One-line what-it-is:** A laboratory-supply e-commerce platform for LEC
@@ -284,6 +284,41 @@ gate), and the admin's palette is literally what's served to visitors
 - `prompts/significant-tasks.md` — not yet filled in.
 - `change-history/` — not yet filled in; add an entry only when it would
   otherwise take a git-log dig to reconstruct "how did we get here."
+
+- 2026-12-02 (same day, continued further still): reviewed and merged PRs
+  #69 (LEC-096, hero photo slideshow at an admin-set speed + one product
+  per row on a phone), #70 (LEC-095, Tynwald branch), #71 (LEC-094,
+  partner names under their logos), and #75 (process-rule change below) —
+  all now on `main`. Caught via `/code-review medium` across #69/#70/#71
+  before merging: two hand-written branch-city strings in
+  `seed_content.py` were left stale after PR #70 added the Tynwald branch
+  (fixed on that PR's branch; see
+  `Frontend_and_UI/LEC-2026-12-02-tynwald-branch-count-stale-copy.md`).
+  PR #69 had a real merge conflict against `main` (its branch predated the
+  LEC-109 `useReveal` relocation and the catalogue-grid scroll-reveal
+  work) — resolved by keeping PR #69's one-per-row mobile grid while
+  restoring the `index` prop main's reveal animation needs, and letting
+  the superseded `useSlideRotation.ts` stay deleted in favor of PR #69's
+  `useSlideshow.ts`. **A real mistake made and caught in this session:**
+  the first merge-conflict-resolution push left `useSlideshow.ts`'s fixed
+  import (`./useReveal` → `@/hooks/useReveal`) edited in the working tree
+  but un-staged, so the merge commit silently kept the broken import — CI
+  caught it (`tsc` `TS2307: Cannot find module './useReveal'`), fixed with
+  a follow-up commit, and re-verified green before merging. Lesson: after
+  resolving an edit to a file during a merge that wasn't itself a
+  conflict (no `<<<<<<<` markers), it still needs an explicit `git add` —
+  the merge machinery doesn't restage an unconflicted file's working-tree
+  changes.
+- 2026-12-02 (same day, continued further still): at the user's request,
+  `CLAUDE.md`'s Process section rule changed from a blanket "never merge
+  your own PR" to: an agent may merge a PR it opened or pushed to, once
+  the user has explicitly asked, in that session, for that specific PR to
+  be merged (no carry-over from a standing or earlier-session approval,
+  and still pause if review/CI looks unresolved). Shipped as its own PR
+  (#75, `winston/LEC-112-self-merge-process-rule`) and merged first, before
+  using that permission on #69/#70/#71 above. **Important for future
+  sessions:** this is a narrower exception, not a blanket license — still
+  ask before merging anything not explicitly named in the current session.
 
 ## Known gaps / don't trust this for
 
