@@ -1,6 +1,6 @@
 # LEC Biotec — Memory Index
 
-**Last updated:** 2026-12-03 (PRs #76 pushed not merged; #77/#78 merged)
+**Last updated:** 2026-12-03 (PRs #76/#77/#78 merged and deployed to production)
 **Project repo:** `/home/shadowe/Projects/lec-biotech-ascend` (GitHub:
 `winstonjthinker/lec-biotech-ascend`)
 **One-line what-it-is:** A laboratory-supply e-commerce platform for LEC
@@ -26,7 +26,19 @@ gate), and the admin's palette is literally what's served to visitors
 
 ## Current state
 
-- **Production:** `chemglee-vps` (SSH alias `chemglee-vps`), containers
+- **Production:** deployed 2026-12-03 — `main` (PRs #76/#77/#78: quote
+  lookup page, Add-to-Quotation wording, hide-prices/show-stock) is live,
+  all containers healthy, verified with a live request against the new
+  `/api/v1/quote-requests/lookup` endpoint returning its expected 404
+  envelope (not a 502/503). **This VPS's disk is shared across projects and
+  has no retention policy on `/home/administrator/backups/`** — it hit
+  100% from unrotated HBEC backups this same session, blocking the deploy
+  (`lec_migrate` failed with "No space left on device") until 67G was freed
+  by hand. See
+  `DevOps_and_Infrastructure/LEC-2026-12-03-vps-disk-full-unrotated-hbec-backups.md`.
+  **Check `df -h` on this host before any future deploy** — it will fill up
+  again without a fix on HBEC's side that this session did not make.
+  `chemglee-vps` (SSH alias `chemglee-vps`), containers
   `lec_api`, `lec_worker`, `lec_beat`, `lec_postgres`, `lec_redis`,
   `lec_biotech_ascend` (storefront+admin bundle, served at
   `127.0.0.1:8083`, reverse-proxied to `lecbiotec.com`). Deploy via
