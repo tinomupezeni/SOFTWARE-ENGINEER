@@ -4,7 +4,7 @@
 **Project:** SWIFTPOS
 **Environment:** Production (Android APK v1.0.0)
 **Severity:** Critical
-**Status:** Investigating
+**Status:** Resolved
 
 ## Summary
 On standard Android phones, the built SwiftPOS APK (`swiftpos-latest.apk`) renders `LoginScreen` using a hardcoded desktop/tablet `Row` layout (`Container(width: 840, height: 560)` with a fixed `width: 380` left operator panel and `Expanded` right PIN pad). On portrait phone viewports (360–430dp wide), the left panel consumes the entire screen width and clips the PIN numpad completely off-screen; on landscape phone viewports (360–390dp tall), the PIN pad overflows vertically by 86px, clipping the bottom row (`Clear / 0 / Backspace`). Users can tap the seeded operators (`Farai Moyo`, `Sarah Ncube`) to highlight them, but cannot enter a PIN or log in.
@@ -64,17 +64,28 @@ Testing only at `1280x800` masked a total usability blocker on Android phones; e
 ## Solution
 
 ### Immediate Fix
-Pending user approval to implement responsive layouts for `LoginScreen` (and `PosScreen` / `ManagerPortalScreen`), add multi-viewport login/checkout widget tests, rebuild `swiftpos-latest.apk`, and redeploy the website APK download.
+1. **`LoginScreen` (`mobile_app/lib/features/auth/login_screen.dart`):** Added `SafeArea` + `LayoutBuilder` responsive layout. Below `760dp` width, stacks branding/operator selector above the PIN numpad inside a `SingleChildScrollView` with `Expanded` numpad keys. On wide/landscape viewports (`>= 760dp`), preserves the side-by-side card with adaptive left panel width and scrollable compact PIN pad for short landscape heights (`< 540dp`).
+2. **`PosScreen` (`mobile_app/lib/main.dart`):** Added `LayoutBuilder` responsive layout. Below `840dp` width, switches to a 2-tab mobile layout (`Catalog` / `Basket (N) • $X.XX`) with a sticky `Checkout` bar and adaptive grid column count (`2–4` columns). Fixed narrow-card horizontal overflows in the product price row and basket header, and added vertical scroll protection for short landscape heights.
+3. **`ManagerPortalScreen` & `ReceiptModal` (`manager_portal_screen.dart`, `receipt_modal.dart`):** Made AppBar title/actions overflow-safe on narrow viewports, enabled scrollable `TabBar` below `760dp`, switched the catalog toolbar to `Wrap`, and replaced fixed dialog widths (`520`/`480`/`440`/`400`) with `ConstrainedBox(maxWidth: ...)`.
+4. **Multi-viewport verification (`mobile_app/test/widget_test.dart`):** Added end-to-end widget tests covering phone portrait (`390x844`, Cashier + Manager flows), phone landscape (`844x390`), and tablet/desktop (`1280x800`). All 7 unit + widget tests pass and `flutter analyze` reports zero issues.
+5. **Rebuilt signed release APK:** Built `mobile_app/build/app/outputs/flutter-apk/app-release.apk` (57 MB), copied to `website/public/downloads/swiftpos-latest.apk`, and updated `website/src/routes/index.tsx` with the new SHA-256 (`79342850d56ffdf42c4c8a16c498c4f568c1caab5eec97f51531f7e66fe57dd0`).
+
+```bash
+cd /home/shadowe/Projects/POS/mobile_app
+flutter analyze
+flutter test
+flutter build apk --release
+cp build/app/outputs/flutter-apk/app-release.apk ../website/public/downloads/swiftpos-latest.apk
+```
 
 ### Long-term Fix
-1. Make `LoginScreen` responsive via `LayoutBuilder`: stack Operator Selector and PIN Numpad vertically inside a `SafeArea` + `SingleChildScrollView` when `maxWidth < 760` (compact mobile), and keep the side-by-side card on wide screens (with scroll protection when height < 560).
-2. Make `PosScreen` responsive for narrow viewports (e.g. tabbed/bottom-sheet Cart vs Catalog switch on `< 840dp` widths) so users can actually sell on phones after logging in.
-3. Audit `ManagerPortalScreen` and modal dialogs (`width: 520`, `480`, `440`, `400`) to use `ConstrainedBox(maxWidth: ...)` instead of fixed `width`.
+Keep multi-viewport (`390x844`, `844x390`, `1280x800`) overflow and interactive hit-test assertions in `flutter test` as a required gate before building or publishing any APK.
 
 ## Prevention
-- [ ] Add responsive breakpoints to `LoginScreen`, `PosScreen`, and `ManagerPortalScreen`
-- [ ] Add phone portrait (`390x844`) + phone landscape (`844x390`) + tablet (`1280x800`) widget tests covering full PIN login
-- [ ] Rebuild and re-sign `swiftpos-latest.apk` and update SHA-256 on the landing page
+- [x] Add responsive breakpoints to `LoginScreen`, `PosScreen`, and `ManagerPortalScreen`
+- [x] Add phone portrait (`390x844`) + phone landscape (`844x390`) + tablet (`1280x800`) widget tests covering full PIN login
+- [x] Rebuild and re-sign `swiftpos-latest.apk` and update SHA-256 on the landing page
+- [ ] Deploy updated website + APK to `restk-vps` (`swiftpos.restk.tech`)
 
 ## Related Issues
 - None
@@ -86,5 +97,5 @@ Pending user approval to implement responsive layouts for `LoginScreen` (and `Po
 
 ---
 
-**Resolved By:** Antigravity (Investigation complete; fix pending approval)
-**Time to Resolution:** Investigation ~5 minutes
+**Resolved By:** Antigravity
+**Time to Resolution:** ~20 minutes

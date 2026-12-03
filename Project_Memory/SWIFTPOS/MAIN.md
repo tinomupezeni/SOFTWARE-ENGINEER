@@ -22,7 +22,7 @@ POS/
 ```
 
 ## Current State
-- **Flutter POS Client**: Fully functional high-speed till, numpad tender inputs, chromatic muscle memory categories, live 15.5% standard VAT calculation, ZIMRA QR code generation, 4-tab manager portal with sales audit logs, and EdgeSyncService.
+- **Flutter POS Client**: Responsive phone (portrait & landscape) and tablet/desktop layouts for `LoginScreen`, high-speed checkout till (`PosScreen`), and 4-tab `ManagerPortalScreen`, with numpad tender inputs, chromatic muscle memory categories, live 15.5% standard VAT calculation, ZIMRA QR code generation, sales audit logs, and EdgeSyncService. Verified across `390x844`, `844x390`, and `1280x800` viewports via `flutter test` (fixed 2026-12-03; see `Mobile_Apps/SWIFTPOS-2026-12-03-apk-login-numpad-clipped-offscreen-on-phones.md`).
 - **Hub Backend API**: FastAPI async server containerized with Docker, verified idempotent batch ingestion (`POST /api/v1/sync/push`), heartbeat tracking (`POST /api/v1/devices/{id}/heartbeat`), central pricing pull (`GET /api/v1/sync/pull`), and CRM customer lookups. Runs on **Postgres** in production (migrated 2026-11-30; see `decisions/database-design.md`) — SQLite remains the default for local dev only.
 - **Contracts**: Canonical OpenAPI 3.1 & Dart DTO models established in `contracts/`.
 - **Android release signing**: a real release keystore exists (`~/keystores/swiftpos-release.jks` on the dev machine, not in the repo); `mobile_app/android/app/build.gradle.kts` signs release builds with it when `android/key.properties` is present, falling back to debug signing otherwise.
