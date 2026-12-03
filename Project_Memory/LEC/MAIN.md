@@ -1,6 +1,6 @@
 # LEC Biotec — Memory Index
 
-**Last updated:** 2026-12-03 (PR #80, LEC-115, opened — not yet merged; PR #79 still open too)
+**Last updated:** 2026-12-03 (PR #81 + PR #80 merged to `main`, PR #79 closed as superseded, deployed `62aed8f` to production and verified live)
 **Project repo:** `/home/shadowe/Projects/lec-biotech-ascend` (GitHub:
 `winstonjthinker/lec-biotech-ascend`)
 **One-line what-it-is:** A laboratory-supply e-commerce platform for LEC
@@ -26,11 +26,7 @@ gate), and the admin's palette is literally what's served to visitors
 
 ## Current state
 
-- **Production:** deployed 2026-12-03 — `main` (PRs #76/#77/#78: quote
-  lookup page, Add-to-Quotation wording, hide-prices/show-stock) is live,
-  all containers healthy, verified with a live request against the new
-  `/api/v1/quote-requests/lookup` endpoint returning its expected 404
-  envelope (not a 502/503). **This VPS's disk is shared across projects and
+- **Production:** deployed 2026-12-03 (`62aed8f` on `main`, including PR #81 / LEC-116 / ADR-022 retiring customer-facing checkout & payments, and PR #80 / LEC-115 wiring the cart directly to `POST /api/v1/quote-requests/from-cart` + LEC-114's quotation-list wording rename; PR #79 closed as superseded). All containers healthy (`lec_api`, `lec_biotech_ascend`, `lec_worker`, `lec_beat`, `lec_postgres`, `lec_redis`), verified live on `lecbiotec.com`: `POST /api/v1/quote-requests/from-cart` returns expected 403 `NOT_AUTHENTICATED`, retired `POST /api/v1/checkout/validate` and `GET /api/v1/checkout/delivery-options` return 404, and `/api/v1/site/text` serves the updated `"Your quotation list"` / `"Send quotation request"` copy. Disk on `chemglee-vps` was 52% used (`66G` free on `/`) post-deploy. **Note:** PR #80 CI had failed 14 Playwright E2E tests (`cart.spec.ts`, `catalogue.spec.ts`, `quick-order.spec.ts`) due to stale cart wording/auto-open assertions, and 3 retired `/checkout` tests in `checkout.spec.ts` after PR #81 merged ahead of PR #80 — all fixed on PR #80 (`e77790c`, `ec758fc`, keeping the historical `/orders/:number` mobile-overflow guard) before merging 4/4 green. **This VPS's disk is shared across projects and
   has no retention policy on `/home/administrator/backups/`** — it hit
   100% from unrotated HBEC backups this same session, blocking the deploy
   (`lec_migrate` failed with "No space left on device") until 67G was freed
