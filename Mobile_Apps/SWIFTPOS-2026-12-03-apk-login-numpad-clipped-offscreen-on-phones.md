@@ -85,7 +85,7 @@ Keep multi-viewport (`390x844`, `844x390`, `1280x800`) overflow and interactive 
 - [x] Add responsive breakpoints to `LoginScreen`, `PosScreen`, and `ManagerPortalScreen`
 - [x] Add phone portrait (`390x844`) + phone landscape (`844x390`) + tablet (`1280x800`) widget tests covering full PIN login
 - [x] Rebuild and re-sign `swiftpos-latest.apk` and update SHA-256 on the landing page
-- [ ] Deploy updated website + APK to `restk-vps` (`swiftpos.restk.tech`)
+- [x] Deploy updated website + APK to `restk-vps` (`swiftpos.restk.tech`) — verified live HTTP/2 200, 59,020,532 bytes, SHA-256 `79342850d56ffdf42c4c8a16c498c4f568c1caab5eec97f51531f7e66fe57dd0`
 
 ## Related Issues
 - None
