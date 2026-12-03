@@ -1,6 +1,6 @@
 # SWAP-O-SELL — Memory Index
 
-**Last updated:** 2026-11-29
+**Last updated:** 2026-12-03
 **Project repo:** /home/shadowe/Projects/swap-o-sell
 **One-line what-it-is:** A swap-plus-cash marketplace (Lovable-bootstrapped storefront + separate admin SPA + Django/DRF backend) where buyers can trade a listing, cash, or both for a seller's item.
 
@@ -83,7 +83,13 @@ identifiers are UUIDs (`public_id`) layered over stable internal integer PKs.
   was hardcoded to call the end user's own `localhost:8000` — see
   [[vite-api-url-never-baked-in]]), and the admin SPA serving a blank page
   under its `/admin/` base path because its Nginx config SPA-fallbacks JS/CSS
-  asset requests to `index.html` (see [[admin-spa-blank-page]]).
+  asset requests to `index.html` (see [[admin-spa-blank-page]]). On
+  2026-12-03, both nginx configs were hardened further: `/assets/` paths
+  now 404 hard instead of ever falling back to `index.html`, and
+  `index.html` is served `no-cache` — closes the related "stale cached
+  index.html references a vanished build asset" shape of the same MIME-
+  type bug, which had hit production. See
+  [[SWAP-O-SELL-2026-12-03-spa-fallback-served-stale-index-for-asset-urls]].
   Also: a mid-session **Bytescale → self-hosted MinIO/Pillow image
   pipeline migration** (new `modules/utils` app: `image_processing.py`,
   `views.py` serving private-bucket media through `/api/media/<key>`) was
