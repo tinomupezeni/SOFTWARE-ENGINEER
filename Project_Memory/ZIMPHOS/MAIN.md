@@ -1,6 +1,6 @@
 # ZIMPHOS — Memory Index
 
-**Last updated:** 2026-11-25
+**Last updated:** 2026-12-03
 **Project repo:** /home/shadowe/Projects/Zimphos (GitHub: winstonjthinker/Zimphos)
 **One-line what-it-is:** Consignment stock visibility and reconciliation system for ZimPhos — lets ZimPhos independently verify what its distributors report (stock, counts, payments) rather than trusting the distributor's own figures.
 
@@ -154,6 +154,17 @@ built installable/offline-first (PWA, IndexedDB outbox).
   - PR #12 (driver pickup: `POST /dispatches/{id}/pickup`,
     `PickupRecord`, etc.) is contract-only, additive, no implementation
     yet — matches the pattern of #6/#7's backend-work-to-follow PRs.
+- **PR #17 (stacking patterns & whole-stack counts contract, open as of
+  2026-12-03):** reviewed against Guide 24 (`reports/ZIMPHOS-2026-12-03-code-review-pr17-stack-patterns.md`).
+  **Blocked (Request Changes):** CI `frontend / check` is failing because
+  commit `6e80af69` edited `openapi.yaml` without regenerating `schema.d.ts`,
+  and the same commit added a factually wrong invariant requiring
+  `StackCount.front.length == StackPattern.layers.length` (contradicting the
+  modulo-layer solver on `experimental` — logged in
+  `Backend_and_API/ZIMPHOS-2026-12-03-pr17-wrong-front-length-invariant-and-stale-schema.md`).
+  Also needs `minItems: 1` / `maxItems` bounds on `StackCount.front`/`side`
+  and a merge-order decision for forward references to `experimental`-only
+  `vision/` files.
 
 ## Map
 - `architecture/` — frontend shell/screen structure, offline outbox design.
