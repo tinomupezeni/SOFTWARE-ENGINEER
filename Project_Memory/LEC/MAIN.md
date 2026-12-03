@@ -1,6 +1,6 @@
 # LEC Biotec — Memory Index
 
-**Last updated:** 2026-12-02 (PRs #69/#70/#71/#75 merged)
+**Last updated:** 2026-12-03 (PR #76 pushed, not yet merged)
 **Project repo:** `/home/shadowe/Projects/lec-biotech-ascend` (GitHub:
 `winstonjthinker/lec-biotech-ascend`)
 **One-line what-it-is:** A laboratory-supply e-commerce platform for LEC
@@ -269,6 +269,28 @@ gate), and the admin's palette is literally what's served to visitors
   started yet:** the quote-lookup-by-email page
   (`docs/QUOTE_INTEGRATION_PLAN.md` section 4.2) and ProjectFlow's own
   side of the integration (other developer's track).
+
+- 2026-12-03: A colleague shared a generic Claude artifact ("LEC Quote
+  Integration") scaffolding a website⇄PM quote flow; investigation found it
+  was already superseded by the real, merged LEC-111/ADR-021 work (above) —
+  nothing from the artifact was adopted as-is. Built the one remaining item
+  from `docs/QUOTE_INTEGRATION_PLAN.md` §4.2: the "lost-the-link" quote
+  lookup page, `POST /api/v1/quote-requests/lookup` + `/request-a-quote/lookup`,
+  by email + ProjectFlow's own `pm_reference` (not `id` — the UUID is never
+  shown to a customer). Mirrors `apps.orders`' Order Lookup shape exactly
+  (POST, same 404 for every kind of miss, its own throttle scope). LEC-113,
+  branch `winston/LEC-113-quote-request-lookup`, **PR #76 pushed, not
+  merged**. `npm run verify` and `api:verify` both green (1206/1206 API,
+  96.28% coverage). See
+  `reports/LEC-2026-12-03-quote-request-lookup-page.md`. **Open thread for
+  next session:** ProjectFlow's task board still shows `ef930e84` ("Replace
+  Add to Cart with Add to Quotation") and `041a028b` ("Remove Product
+  Prices") as IN_PROGRESS, even though the 2026-11-30 note below says PR1/PR2
+  were done locally — worth confirming they actually merged before trusting
+  that note. `facfffbe` ("Route Quotation Requests into Project Flow") and
+  `1fa0882a` ("Redirect Quotation Requests to a Request Form or WhatsApp")
+  are still TODO on ProjectFlow and their exact scope (vs. what's already
+  shipped) wasn't confirmed this session.
 
 ## Map
 
