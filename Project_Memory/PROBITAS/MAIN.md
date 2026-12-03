@@ -1,7 +1,7 @@
 # PROBITAS (AgriCredit) — Memory Index
 
-**Last updated:** 2026-11-23
-**Project repo:** /home/shadowe/Projects/ProbitasCo (GitHub: restk-solutions/ProbitasCo, local `origin` remote is stale and still points at winstonjthinker/ProbitasCo)
+**Last updated:** 2026-12-03
+**Project repo:** /home/shadowe/Projects/ProbitasCo (GitHub: `restk-solutions/ProbitasCo`)
 **One-line what-it-is:** Agricultural input distribution + farmer credit platform for Tongaat sugarcane growers. Django+DRF+Celery+Postgres backend, React+Vite web frontend, React Native field app (offline).
 
 Read this file first, every session, before touching the codebase. If
@@ -16,31 +16,47 @@ Decimal+currency. See the project's own `CLAUDE.md` for the full
 non-negotiable architecture rules — don't duplicate them here.
 
 ## Current state
-- App: slice-based development, up to "Slice 22" as of 2026-11-23 (web
-  design follows mockups; frame, approvals, schedule, remittance, grower
-  screens). No production deploy has ever existed before this.
-- Deploy infra: added 2026-11-23 (see
-  `SOFTWARE-ENGINEER/reports/PROBITAS-2026-11-23-blue-green-deploy-pipeline.md`).
-  Repo-side files only — `.github/workflows/deploy.yml`,
-  `ops/deploy/{deploy-color.sh,cutover.sh,docker-compose.production.yml}`,
-  `docs/deploy/RUNBOOK.md`, plus a new `infra/docker/frontend.Dockerfile`
-  and a `prod` target added to the existing `infra/docker/backend.Dockerfile`.
-  Mirrors hbcaClassroom's proven blue/green pipeline on the same shared VPS
-  (`hbca-vps`, 209.209.42.142). **None of the one-time VPS/DNS/GitHub-
-  Environment setup has been done yet** — see that report and
-  `docs/deploy/RUNBOOK.md`'s "One-time setup" section for the full
-  outstanding list (runner registration, project dir, `.env.production`,
-  GitHub `production-cutover` environment, DNS, HBEC Caddyfile patch).
-- Health endpoint already existed before this work:
-  `GET /api/v1/health/` (`apps/core/views.py::HealthView`) — checks DB
-  only (`SELECT 1`), does not check Redis or Celery.
-- No CI workflow (`.github/workflows/ci.yml`) exists yet — `make verify`/
-  `make test`/`make lint` are the mandatory local/pre-PR gate per
-  `CLAUDE.md`, but nothing runs them automatically on push/PR yet.
-- Celery is used (worker queues: `default,imports,integrations,notifications`;
-  `CELERY_BEAT_SCHEDULE` has one periodic task, Zoho retry-due postings
-  every 5 min) but **no Celery Beat process is run anywhere**, dev or
-  prod — the scheduled task never fires. Flagged as a gap, not fixed.
+- **App:** Slices 23-28 (supplier portal, grower registration, credit
+  applications, agreements/stock, recovery files, audit trail, disputes)
+  merged via PR #34 into `experimental`, then `experimental` -> `main`
+  via PR #38 (`7a385ea`, 2026-12-03). Also includes `create_admin`
+  management command (PR #35) and self-service 2FA/TOTP enrolment on web
+  sign-in (PR #37, `fdc78dd`).
+- **Production (`probitas.restk.tech` on `hbca-vps`):** LIVE. Blue/green
+  stack runs at `/sdb-disk/projects/probitas/` sharing the `hbec-gateway`
+  Caddy reverse proxy (`hbec_edge-net`).
+  - Active color: `blue` at `sha-7a385ea` (deployed & cut over 2026-12-03).
+  - Passive/rollback color: `green` at `sha-ac7f58b` (untouched; run
+    `ops/deploy/cutover.sh` to roll back).
+  - Singletons: `agricredit-db` (postgres:16-alpine) and `agricredit-redis`
+    (redis:7-alpine) under compose project `agricredit-data`, data bound to
+    `/sdb-disk/projects/probitas/data/{postgres,redis}`.
+  - Production admin accounts seeded (`tinotendamupezeni@thuthuka.tech` and
+    `admin@probitasco.com`; latter has a weak initial password that should
+    be rotated). Both self-enrol TOTP on first login.
+- **CI/CD (KNOWN BROKEN):** GitHub Actions is broken for
+  `restk-solutions/ProbitasCo` since the org transfer — `deploy.yml` hits
+  `startup_failure` before any job starts, and `ci.yml` has not triggered
+  since 2026-11-23. Requires org-admin investigation (likely Actions/billing
+  setting). Until fixed, deploys are manual via SSH: sync `main` to
+  `/sdb-disk/projects/probitas/` (preserving `.env.production`,
+  `active_color`, `.sha_*`, `data/`, `.git/`), build images locally on
+  `hbca-vps`, bring up the passive color, verify health/migrations/bundle,
+  and run `ops/deploy/cutover.sh`.
+- **Docker registry auth on `hbca-vps`:** Logged out of `ghcr.io`
+  (`~/.docker/config.json` has `{"auths": {}}`) after stale credentials broke
+  even public pulls. Consequently `docker push` in `deploy-color.sh` will
+  fail until re-authenticated; manual deploys build and run images locally.
+- **Health endpoint:** `GET /api/v1/health/` (`apps/core/views.py::HealthView`)
+  checks DB only (`SELECT 1`), does not check Redis or Celery.
+- **Celery Beat gap:** Worker runs queues
+  `default,imports,integrations,notifications`, and `CELERY_BEAT_SCHEDULE`
+  defines a 5-min Zoho retry-due postings task, but **no Celery Beat
+  process runs anywhere** (dev or prod).
+- **Open low-priority nits from PR #34 review:**
+  1. Approvals inbox currency-budget display mismatch (needs design decision).
+  2. New BFF endpoints from Slices 23-28 not yet documented in
+     `docs/api-contract.md`.
 
 ## Map
 - `architecture/` — not yet populated beyond what's in this file; the

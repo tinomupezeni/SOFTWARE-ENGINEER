@@ -3,7 +3,7 @@
 **Date:** 2026-12-03
 **Project:** PROBITAS (AgriCredit)
 **Type:** Merge / integration
-**Status:** Completed (local only — not pushed)
+**Status:** Completed, merged to `experimental` (PR #34) & `main` (PR #38, `7a385ea`), and deployed to production (`blue` at `sha-7a385ea`)
 
 ## Summary
 Resolved a 35-file merge conflict from `git merge origin/experimental` into
