@@ -90,6 +90,20 @@ identifiers are UUIDs (`public_id`) layered over stable internal integer PKs.
   index.html references a vanished build asset" shape of the same MIME-
   type bug, which had hit production. See
   [[SWAP-O-SELL-2026-12-03-spa-fallback-served-stale-index-for-asset-urls]].
+  Deploying that fix hit a **second occurrence of the GitHub Actions
+  billing block** ([[SWAP-O-SELL-2026-12-03-github-actions-billing-block-recurrence]],
+  same signature as the 2026-10-15 one): the push's workflow run was
+  `startup_failure` with zero jobs dispatched, so the self-hosted-runner
+  CD pipeline never ran. Deployed manually instead, using the
+  already-configured SSH access to mywealth-vm (`~/.ssh/config` host
+  alias `mywealth-vm`): rsynced the clean, already-pushed local tree to a
+  scratch checkout on the VM and ran `deploy/deploy-mywealth.sh` there
+  with `SWAPOSELL_SKIP_FETCH=1` (the VM has no stored GitHub credentials
+  for cloning the private repo directly). Confirmed via `RELEASE_SHA` and
+  a live asset-404 check. If this happens again, treat
+  `startup_failure` + empty `jobs` array as the billing-block signature
+  first, and fall back to this manual path rather than re-debugging CI
+  YAML.
   Also: a mid-session **Bytescale → self-hosted MinIO/Pillow image
   pipeline migration** (new `modules/utils` app: `image_processing.py`,
   `views.py` serving private-bucket media through `/api/media/<key>`) was
