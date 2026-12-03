@@ -1,6 +1,6 @@
 # LEC Biotec — Memory Index
 
-**Last updated:** 2026-12-03 (PR #79, LEC-114, opened — not yet merged)
+**Last updated:** 2026-12-03 (PR #80, LEC-115, opened — not yet merged; PR #79 still open too)
 **Project repo:** `/home/shadowe/Projects/lec-biotech-ascend` (GitHub:
 `winstonjthinker/lec-biotech-ascend`)
 **One-line what-it-is:** A laboratory-supply e-commerce platform for LEC
@@ -349,6 +349,43 @@ gate), and the admin's palette is literally what's served to visitors
   opened, not merged**. `npm run verify` (318+11 tests) and `api:verify`
   (1208 tests, 96.29% coverage) both green. See
   `Frontend_and_UI/LEC-2026-12-03-incomplete-cart-to-quotation-rename.md`.
+
+- 2026-12-03 (same day, continued further still): user made the "PR4/ADR-022"
+  call ADR-021 had left open, directly: **the cart is the quotation now** (no
+  separate request-a-quote form for its lines) and **checkout/payments are
+  being removed entirely for customers**, not kept alongside quote
+  fulfilment. Entered plan mode given the size/irreversibility; one Explore
+  agent first confirmed the entire ADR-021 quote-fulfillment backend
+  (`Order.kind=quote_fulfillment`, `create_quote_fulfillment_order`, the
+  full `QuoteRequest` lifecycle) was **already merged on `main`** (PR #74),
+  which turned this into wiring, not building. Split the work into two
+  plans and shipped **Plan A only**: `quote_requests.services.submit_from_cart`
+  + `POST /api/v1/quote-requests/from-cart` turns the signed-in buyer's cart
+  lines directly into a `QuoteRequest` (every item carries a real SKU, never
+  free text, so it can't hit `ITEM_NOT_RESOLVABLE` at accept time), the cart
+  is cleared, and the drawer/page's "Checkout" button becomes "Send
+  quotation request," landing on the existing quote-request status page.
+  Shipped as **LEC-115**, branch `winston/LEC-115-cart-to-quotation-request`,
+  **PR #80 opened, not merged**. `npm run verify` (321+11 tests) and
+  `api:verify` (1216 tests, 96.28% coverage) both green. **Branched from
+  `main`, not from #79 (LEC-114, still unmerged) — had to cherry-pick
+  5dbb829 onto this branch first** or the old "Checkout"/"View cart"
+  wording would have shipped again; the PR body notes the combined diff.
+  See `reports/LEC-2026-12-03-cart-to-quotation-request-plan-a.md`. **Plan B,
+  not started, deliberately deferred — separate PR:** write ADR-022,
+  remove the public `/checkout` route, `CheckoutPage`, `PayPanel`, and the
+  checkout/payment-creation backend endpoints (`CheckoutValidateView`,
+  `OrderListCreateView` POST, `PaymentInitiateView`) — keeping all
+  historical `standard`-order and payment data readable (admin screens,
+  Order Lookup/Page) since the user's answer was "remove the write path,"
+  not "delete the data." **Required before Plan B deploys, not yet done:**
+  query production for any `Order(kind=standard, status=pending_payment)`
+  and get the user's sign-off on how to handle any found — removing the
+  payment-initiate route while a customer is mid-payment would strand
+  them. The full plan text is at
+  `/home/shadowe/.claude/plans/linear-wibbling-turing.md`, local to that
+  session only — re-derive/restate it in a report when Plan B starts
+  rather than assuming that file is still there.
 
 ## Map
 
