@@ -1,6 +1,6 @@
 # LEC Biotec — Memory Index
 
-**Last updated:** 2026-12-03 (PR #76 pushed, not yet merged)
+**Last updated:** 2026-12-03 (PRs #76 pushed not merged; #77/#78 merged)
 **Project repo:** `/home/shadowe/Projects/lec-biotech-ascend` (GitHub:
 `winstonjthinker/lec-biotech-ascend`)
 **One-line what-it-is:** A laboratory-supply e-commerce platform for LEC
@@ -291,6 +291,27 @@ gate), and the admin's palette is literally what's served to visitors
   `1fa0882a` ("Redirect Quotation Requests to a Request Form or WhatsApp")
   are still TODO on ProjectFlow and their exact scope (vs. what's already
   shipped) wasn't confirmed this session.
+
+- 2026-12-03 (same day, continued): the open thread above turned out to be
+  real — `ef930e84` ("Add to Quotation" wording) and `041a028b` ("Remove
+  Product Prices") had been built and fully verified back on 2026-11-30 but
+  their commits were never reachable from `origin/main`
+  (`git merge-base --is-ancestor` confirmed it), despite showing
+  IN_PROGRESS on ProjectFlow for three days. Rebased both branches onto
+  current `main` (18 commits ahead of their old base, including the whole
+  LEC-111 quote-request lifecycle), resolved one real conflict in
+  `CartLines.tsx` (LEC-106's `StockPill` swap vs. LEC-109's scroll-reveal
+  hook relocation — kept both, dropped the now-unused `formatMoney`
+  import), re-verified, and shipped as **PR #77** and **PR #78**, both
+  merged on the user's explicit per-PR ask. Both ProjectFlow tasks now
+  DONE. **A near-miss worth remembering:** a shortcut of symlinking
+  `node_modules` into the branches' leftover worktrees (instead of a clean
+  `npm install`) produced two loaded copies of React and a test failure
+  that looked exactly like a real duplicate-accessible-name defect; a clean
+  install and a properly-captured exit code (not piped through `tail`,
+  which reports the pipe's exit status, not the real command's) showed both
+  branches fully green. See
+  `reports/LEC-2026-12-03-rebase-merge-pr106-pr107.md`.
 
 ## Map
 
