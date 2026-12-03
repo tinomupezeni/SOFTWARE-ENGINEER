@@ -371,21 +371,34 @@ gate), and the admin's palette is literally what's served to visitors
   `main`, not from #79 (LEC-114, still unmerged) — had to cherry-pick
   5dbb829 onto this branch first** or the old "Checkout"/"View cart"
   wording would have shipped again; the PR body notes the combined diff.
-  See `reports/LEC-2026-12-03-cart-to-quotation-request-plan-a.md`. **Plan B,
-  not started, deliberately deferred — separate PR:** write ADR-022,
-  remove the public `/checkout` route, `CheckoutPage`, `PayPanel`, and the
-  checkout/payment-creation backend endpoints (`CheckoutValidateView`,
-  `OrderListCreateView` POST, `PaymentInitiateView`) — keeping all
-  historical `standard`-order and payment data readable (admin screens,
-  Order Lookup/Page) since the user's answer was "remove the write path,"
-  not "delete the data." **Required before Plan B deploys, not yet done:**
-  query production for any `Order(kind=standard, status=pending_payment)`
-  and get the user's sign-off on how to handle any found — removing the
-  payment-initiate route while a customer is mid-payment would strand
-  them. The full plan text is at
-  `/home/shadowe/.claude/plans/linear-wibbling-turing.md`, local to that
-  session only — re-derive/restate it in a report when Plan B starts
-  rather than assuming that file is still there.
+  See `reports/LEC-2026-12-03-cart-to-quotation-request-plan-a.md`.
+
+- 2026-12-03 (same day, continued): **Plan B shipped** — `docs/decisions/
+  ADR-022-retire-customer-checkout-payments.md`, removing the public
+  checkout/payment write surface (`CheckoutValidateView`, the standard
+  checkout's `DeliveryOptionsView`, `OrderListCreateView`'s `POST`,
+  `PaymentInitiateView`'s route; storefront `/checkout`, `CheckoutPage`,
+  `PayPanel`). Pre-flight production check found one real
+  `Order(kind=standard, status=pending_payment)` (`LEC-2026-001008`, a test
+  order) — user said "cancel it," done via `orders.services.transition`
+  over SSH, not a direct DB edit. **Grepped for remaining callers before
+  deciding what counted as "the write path" vs. "the data":**
+  `apps.orders.checkout` (`quote`/`delivery_options`) and
+  `services.place_order` had zero callers left once the views were gone,
+  so deleted outright (with their four orphaned serializers), rather than
+  left as dead code — a narrower reading of "gate don't delete" than the
+  original ADR-021 framing implied. `apps.payments.services.initiate` was
+  kept despite also having no remaining public caller, because it's part
+  of `apps.payments`, which the ADR keeps in full — a deliberate
+  asymmetry, not an oversight. `test_checkout.py` and
+  `test_checkout_concurrency.py` deleted in full (nothing reachable left
+  to assert on); six route-dependent tests removed from
+  `test_payments.py`, the rest kept. Shipped as **LEC-116**, branch
+  `winston/LEC-116-retire-customer-checkout-payments`, **PR #81 opened,
+  not merged**. `npm run api:verify` (1161 tests, 95.68% coverage) and
+  `npm run verify` (289+11 tests, both builds, secret scan, content/
+  UI-text gates) both green. See
+  `reports/LEC-2026-12-03-retire-customer-checkout-payments-plan-b.md`.
 
 ## Map
 
