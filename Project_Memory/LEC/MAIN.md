@@ -1,6 +1,6 @@
 # LEC Biotec — Memory Index
 
-**Last updated:** 2026-12-03 (PRs #76/#77/#78 merged and deployed to production)
+**Last updated:** 2026-12-03 (PR #79, LEC-114, opened — not yet merged)
 **Project repo:** `/home/shadowe/Projects/lec-biotech-ascend` (GitHub:
 `winstonjthinker/lec-biotech-ascend`)
 **One-line what-it-is:** A laboratory-supply e-commerce platform for LEC
@@ -324,6 +324,31 @@ gate), and the admin's palette is literally what's served to visitors
   which reports the pipe's exit status, not the real command's) showed both
   branches fully green. See
   `reports/LEC-2026-12-03-rebase-merge-pr106-pr107.md`.
+
+- 2026-12-03 (same day, continued further): user reported the cart/quotation
+  drawer still titled "Your cart" with other leftover "cart" wording, and
+  that it opened on every single signed-in "Add to Quotation" click even
+  while still browsing. LEC-107 (merged above) had only renamed the add
+  button's own three keys and test; the rest of `site_text.py`'s `cart.*`
+  block (title, breadcrumb, empty states, clear/remove, summary heading)
+  and Quick Order's `quick.add_one`/`quick.add_many`/`quick.sign_in` keys
+  were untouched. Finished the rename across `site_text.py` + exported
+  `site-text.json`, fixed every test asserting the old strings
+  (`shop-card.test.tsx`, `quick-order.test.tsx`, `cart-page.test.tsx`), and
+  stopped `AddToCart.tsx`'s signed-in path from calling `openCart()` on
+  success — the drawer link and the under-button "N in your quotation
+  list" confirmation remain available without forcing it open after every
+  add. Left `cart.checkout`/`cart.proceed` wording unchanged (still
+  "Checkout"/"Proceed to checkout") since the priced checkout/payment flow
+  underneath is unaffected by LEC-106/107, only price display was hidden —
+  **not yet explicitly confirmed with the user, worth asking if this comes
+  up again.** Quick Order's own bulk-add still opens the drawer
+  deliberately, since checking+adding many lines at once is a different,
+  one-shot action from a per-item shop-card add. Shipped as **LEC-114**,
+  branch `winston/LEC-114-finish-quotation-wording-rename`, **PR #79
+  opened, not merged**. `npm run verify` (318+11 tests) and `api:verify`
+  (1208 tests, 96.29% coverage) both green. See
+  `Frontend_and_UI/LEC-2026-12-03-incomplete-cart-to-quotation-rename.md`.
 
 ## Map
 
