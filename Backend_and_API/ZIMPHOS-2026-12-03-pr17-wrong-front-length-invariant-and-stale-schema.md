@@ -4,7 +4,7 @@
 **Project:** ZIMPHOS
 **Environment:** Development (PR #17 `contract/stack-patterns` -> `main`)
 **Severity:** High
-**Status:** Investigating
+**Status:** Resolved
 
 ## Summary
 During code review of `winstonjthinker/Zimphos#17` against Guide 24 (Code Review), commit `6e80af69` ("fix(contract): document unenforceable cross-field stack invariants") was found to have introduced two defects: (1) it documented a factually wrong domain invariant in `docs/contracts/openapi.yaml` requiring `StackCount.front.length == StackPattern.layers.length`, which directly contradicts the modulo-layer stack solver and would reject every real multi-layer stack submission, and (2) it edited `docs/contracts/openapi.yaml` without regenerating `frontend/src/services/api/schema.d.ts`, breaking the `frontend / check` CI gate.
@@ -54,16 +54,17 @@ Checking the actual solver/fixture semantics eliminates invented invariants that
 ## Solution
 
 ### Immediate Fix
-Pending author/user confirmation on PR #17:
-1. Replace the wrong `StackCount.front` description in `docs/contracts/openapi.yaml` to explain that `front` has one entry per physical layer (repeating `StackPattern.layers` modulo its length), add `minItems: 1` (and bounded `maxItems`, e.g. `40`, matching `stackInput.ts`), and add `maxLength: 40` to `StackCount.pattern_id`.
-2. Re-run `npm run gen:api` in `frontend/` and commit the regenerated `frontend/src/services/api/schema.d.ts`.
+Fixed in commit `86740d7` on `contract/stack-patterns` (PR #17):
+1. Corrected `StackCount.front` description in `docs/contracts/openapi.yaml` to state that layers repeat modulo `StackPattern.layers`' length, added `minItems: 1`, `maxItems: 40`, and item `maximum: 500` on `front`/`side`, and added `maxLength: 40` on `StackCount.pattern_id`.
+2. Regenerated `frontend/src/services/api/schema.d.ts` via `npm run gen:api` and verified `typecheck`, `lint`, and `contract.test.ts` (22/22 passed).
+3. Posted the formal Guide 24 review on PR #17 noting the fixes and the remaining merge-order decision for `experimental` forward references.
 
 ### Long-term Fix
 Add a contract-conformance test case for `StackCount` payloads using `vision/tests/fixtures/stack_cases.json` once the solver lands on `main`, so OpenAPI validation is exercised against real multi-layer stack inputs in CI.
 
 ## Prevention
-- [ ] Fix `StackCount.front` description and add `minItems: 1` / `maxItems` in `docs/contracts/openapi.yaml`
-- [ ] Regenerate and commit `frontend/src/services/api/schema.d.ts`
+- [x] Fix `StackCount.front` description and add `minItems: 1` / `maxItems` in `docs/contracts/openapi.yaml`
+- [x] Regenerate and commit `frontend/src/services/api/schema.d.ts`
 - [ ] Add `StackCount` fixture validation against OpenAPI schema once `vision/` merges to `main`
 
 ## Related Issues
@@ -76,5 +77,5 @@ Add a contract-conformance test case for `StackCount` payloads using `vision/tes
 
 ---
 
-**Resolved By:** Antigravity (logged during PR #17 review; fix pending)
-**Time to Resolution:** N/A (open PR)
+**Resolved By:** Antigravity (commit `86740d7` on `contract/stack-patterns`)
+**Time to Resolution:** ~10 minutes

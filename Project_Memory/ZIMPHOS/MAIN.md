@@ -156,14 +156,13 @@ built installable/offline-first (PWA, IndexedDB outbox).
     yet — matches the pattern of #6/#7's backend-work-to-follow PRs.
 - **PR #17 (stacking patterns & whole-stack counts contract, open as of
   2026-12-03):** reviewed against Guide 24 (`reports/ZIMPHOS-2026-12-03-code-review-pr17-stack-patterns.md`).
-  **Blocked (Request Changes):** CI `frontend / check` is failing because
-  commit `6e80af69` edited `openapi.yaml` without regenerating `schema.d.ts`,
-  and the same commit added a factually wrong invariant requiring
-  `StackCount.front.length == StackPattern.layers.length` (contradicting the
-  modulo-layer solver on `experimental` — logged in
-  `Backend_and_API/ZIMPHOS-2026-12-03-pr17-wrong-front-length-invariant-and-stale-schema.md`).
-  Also needs `minItems: 1` / `maxItems` bounds on `StackCount.front`/`side`
-  and a merge-order decision for forward references to `experimental`-only
+  Fixed and pushed in `86740d7` (corrected the wrong `StackCount.front`
+  length invariant from `6e80af69`, added `minItems: 1`/`maxItems: 40`/
+  `maximum: 500` bounds and `pattern_id` `maxLength: 40`, regenerated
+  `schema.d.ts`, verified `typecheck`/`lint`/`contract.test.ts` locally —
+  see `Backend_and_API/ZIMPHOS-2026-12-03-pr17-wrong-front-length-invariant-and-stale-schema.md`)
+  and posted the review on PR #17. Only remaining item before merge is the
+  merge-order decision for forward references to `experimental`-only
   `vision/` files.
 
 ## Map
