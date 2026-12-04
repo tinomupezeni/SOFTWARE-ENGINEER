@@ -1,6 +1,6 @@
 # LEC Biotec — Memory Index
 
-**Last updated:** 2026-12-03 (PR #81 + PR #80 merged to `main`, PR #79 closed as superseded, deployed `62aed8f` to production and verified live)
+**Last updated:** 2026-12-04 (Plan 15 Storefront & Admin Overhaul — PRs #82–#89 merged to `main`, deployed `29e9d05` to production, live CMS/settings synced and verified, 11 QA tasks assigned in ProjectFlow)
 **Project repo:** `/home/shadowe/Projects/lec-biotech-ascend` (GitHub:
 `winstonjthinker/lec-biotech-ascend`)
 **One-line what-it-is:** A laboratory-supply e-commerce platform for LEC
@@ -26,21 +26,17 @@ gate), and the admin's palette is literally what's served to visitors
 
 ## Current state
 
-- **Production:** deployed 2026-12-03 (`62aed8f` on `main`, including PR #81 / LEC-116 / ADR-022 retiring customer-facing checkout & payments, and PR #80 / LEC-115 wiring the cart directly to `POST /api/v1/quote-requests/from-cart` + LEC-114's quotation-list wording rename; PR #79 closed as superseded). All containers healthy (`lec_api`, `lec_biotech_ascend`, `lec_worker`, `lec_beat`, `lec_postgres`, `lec_redis`), verified live on `lecbiotec.com`: `POST /api/v1/quote-requests/from-cart` returns expected 403 `NOT_AUTHENTICATED`, retired `POST /api/v1/checkout/validate` and `GET /api/v1/checkout/delivery-options` return 404, and `/api/v1/site/text` serves the updated `"Your quotation list"` / `"Send quotation request"` copy. Disk on `chemglee-vps` was 52% used (`66G` free on `/`) post-deploy. **Note:** PR #80 CI had failed 14 Playwright E2E tests (`cart.spec.ts`, `catalogue.spec.ts`, `quick-order.spec.ts`) due to stale cart wording/auto-open assertions, and 3 retired `/checkout` tests in `checkout.spec.ts` after PR #81 merged ahead of PR #80 — all fixed on PR #80 (`e77790c`, `ec758fc`, keeping the historical `/orders/:number` mobile-overflow guard) before merging 4/4 green. **This VPS's disk is shared across projects and
-  has no retention policy on `/home/administrator/backups/`** — it hit
-  100% from unrotated HBEC backups this same session, blocking the deploy
-  (`lec_migrate` failed with "No space left on device") until 67G was freed
-  by hand. See
-  `DevOps_and_Infrastructure/LEC-2026-12-03-vps-disk-full-unrotated-hbec-backups.md`.
-  **Check `df -h` on this host before any future deploy** — it will fill up
-  again without a fix on HBEC's side that this session did not make.
-  `chemglee-vps` (SSH alias `chemglee-vps`), containers
-  `lec_api`, `lec_worker`, `lec_beat`, `lec_postgres`, `lec_redis`,
-  `lec_biotech_ascend` (storefront+admin bundle, served at
-  `127.0.0.1:8083`, reverse-proxied to `lecbiotec.com`). Deploy via
-  `./deploy.sh` from a local checkout (Docker context `vps-tino`, remote
-  `administrator@93.127.143.153`, app dir `/opt/webapps/lec-biotech`;
-  requires a local `.env`).
+- **Production:** deployed 2026-12-04 (`29e9d05` on `main`, completing all 8 phases / 17 items of `plan/15-storefront-overhaul-plan.md` across PRs #82–#89). Priced cart, checkout, and Paynow are **active again** (all 6 quotation-only PRs #74/#76/#77/#78/#80/#81 were reverted in PR #82 with forward migration `orders.0007_remove_order_kind_and_confirmed_status`). Key shipped capabilities:
+  - `/products`: category showcase with `"Some of our products"` subheading, admin-managed category images, `"View products"` → `/catalogue?category=<slug>`, `"Browse all our products"` → `/catalogue`; individual `ProductCard` images removed on `/catalogue` (PR #84).
+  - Branding & layout: `"Talk to one of us"`, uppercase `"LEC"`, footer ground matches navbar (`var(--ink)`), slower hero slideshow (`4000ms`/`6000ms`) (PR #83).
+  - Footer & Admin: `/p/terms-and-conditions` CMS page + legal menu link, structured `BranchesEditor` for branches & agents in Admin → Settings, responsive `auto-fit` footer grid (PR #85).
+  - `/stem`: 3 inline horizontal cards (`Construction of Labs`, `Mobile Labs`, `School Science Laboratories`) with admin-managed images and optional links on cards & CTA (PR #86).
+  - `/p/products-we-source` (redirecting from `/p/exclusive-products`) with interactive `product_request_form` (`POST /api/v1/site/product-requests`), plus `/p/services-training` admin-managed `"Training in practice"` photo gallery (PR #87).
+  - `/quick-order`: `"Upload Excel"` (`.xlsx`/`.xls` via lazy-loaded `read-excel-file/browser` + CSV fallback) with hint text removed (PR #88).
+  - Client auth (ADR-023, PR #89): `POST /api/v1/auth/guest` (1-click session-backed guest customer account) and `POST /api/v1/auth/google` (Google Identity Services ID token verification driven by admin-managed `SiteSetting` `google-client-id` in Admin → Settings → Auth).
+  - All 9 containers healthy (`lec_api`, `lec_biotech_ascend`, `lec_worker`, `lec_beat`, `lec_postgres`, `lec_redis`), live endpoints verified on `https://lecbiotec.com`, disk on `chemglee-vps` 57% used (`60G` free on `/`). See `reports/LEC-2026-12-04-storefront-overhaul-plan-15.md`. **Reminder:** `chemglee-vps` disk is shared across projects and has no retention policy on `/home/administrator/backups/` — always check `df -h` before deploying (`DevOps_and_Infrastructure/LEC-2026-12-03-vps-disk-full-unrotated-hbec-backups.md`).
+  - `chemglee-vps` (SSH alias `chemglee-vps`), containers `lec_api`, `lec_worker`, `lec_beat`, `lec_postgres`, `lec_redis`, `lec_biotech_ascend` (storefront+admin bundle, served at `127.0.0.1:8083`, reverse-proxied to `lecbiotec.com`). Deploy via `./deploy.sh` from a local checkout (Docker context `vps-tino`, remote `administrator@93.127.143.153`, app dir `/opt/webapps/lec-biotech`; requires a local `.env`).
+  - 11 QA test-case tasks covering all 17 items created in ProjectFlow (`LEC Biotec: E-commerce web app`) and assigned to Mutsa (`mutepfamutsa@gmail.com`).
 - **In progress:** Catalogue CSV import had a reported "can't import"
   issue (2026-11-24) — root cause and fix are in
   `Backend_and_API/LEC-2026-11-24-catalogue-import-apply-race-false-400.md`.
