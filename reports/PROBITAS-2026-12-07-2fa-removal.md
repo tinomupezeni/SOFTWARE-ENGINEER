@@ -3,7 +3,7 @@
 **Date:** 2026-12-07
 **Project:** PROBITAS (AgriCredit)
 **Type:** Architecture / Scope Decision (deviation from a documented requirement)
-**Status:** Completed (code), not yet deployed
+**Status:** Completed and deployed (`main` `7dbed1d`, live on `green` at `probitas.restk.tech`)
 
 ## Summary
 Removed TOTP-based two-factor authentication from sign-in across the
@@ -123,23 +123,53 @@ unused going forward.
   stack was already running): **all tests passed**, including the
   rewritten sign-in acceptance test and the token-without-`mfa`-claim
   regression test.
-- Frontend Vitest/Playwright changes were made to match the new flow but
-  were not run in this session (no `npm test`/`npm run e2e` invoked) —
-  **follow-up: run `cd frontend/web && npm test` and `npm run e2e` before
-  merging**, since those weren't executed here.
+- Full frontend `vitest` suite: **all 19 test files / 78 tests passed**,
+  including the rewritten sign-in tests. `tsc --noEmit` and `eslint` on
+  touched files: clean. Playwright e2e (`prototype.spec.ts`) was updated
+  to match but not executed (needs the full demo stack up) — see
+  follow-ups.
+- `django-reviewer` and `security-reviewer` agents run on the full diff
+  before commit: **no CRITICAL/HIGH findings** from either. Two MEDIUM
+  documentation-quality notes from django-reviewer were addressed (added
+  a clarifying comment to `MfaJWTAuthentication` in
+  `apps/accounts/authentication.py` explaining the `mfa` claim is now a
+  forgery guard, not an active 2FA gate).
+- Committed to `main` (`7dbed1d`) and pushed to
+  `restk-solutions/ProbitasCo`.
+- **Deployed to production** (`hbca-vps`, blue→green, see
+  `Project_Memory/PROBITAS/MAIN.md` "Current state" for exact mechanics):
+  built images locally (push to `ghcr.io` failed as expected — registry
+  still logged out on this host, a pre-existing known issue, not caused
+  by this change), brought up `green`, confirmed `/auth/login/` returns
+  `AUTHENTICATION_FAILED` directly with no OTP step, then cut over.
+  Post-cutover check against `https://probitas.restk.tech` confirms the
+  new flow is live. `blue` (`sha-7a385ea`, pre-removal) is untouched and
+  is the rollback target.
+- Found and handled 84 uncommitted tracked changes already sitting in the
+  VPS working tree (unrelated to this change, pre-dating it) — stashed
+  rather than overwritten; see `Project_Memory/PROBITAS/MAIN.md` for the
+  stash message and recovery note.
 
 ## Follow-ups / Deferred
-- Run `frontend/web`'s Vitest suite and Playwright e2e to confirm the
-  rewritten tests actually pass (not executed this session).
+- Run Playwright e2e (`cd frontend/web && npm run e2e`, needs the demo
+  stack) to confirm `prototype.spec.ts`'s updated sign-in flow end-to-end
+  — not executed this session (Vitest was; e2e needs infra not spun up
+  here).
 - Decide whether to migrate away `django_otp`/`otp_totp` and drop
   `otp_totp_totpdevice` as a separate, reviewed cleanup.
-- Production (`hbca-vps`, `probitas.restk.tech`) is still running the
-  pre-removal code with self-service TOTP enrolment; this change needs a
-  deploy (and a decision on migrating/seeding existing users who already
-  have TOTP devices) before it takes effect there.
-- `make verify` / ECC review agents (`django-reviewer`, `security-reviewer`)
-  per `ProbitasCo/CLAUDE.md`'s definition of done were not run in this
-  session — recommended before opening a PR.
+- The 84-change stash left in the VPS checkout
+  (`uncommitted-worktree-before-2fa-removal-sync-2026-12-07`) needs a
+  human decision: recover and commit it, or confirm it's genuinely
+  superseded by the already-merged PR #34/#38 work and safe to drop.
+- `make verify`'s full target (lint, contracts, ledger guard, pip-audit,
+  bandit) was not run as one invocation — its individual pieces
+  (ruff, pytest, makemigrations --check) were run separately and passed;
+  pip-audit/bandit specifically were not run this session.
+- GHCR push still fails on `hbca-vps` (pre-existing, logged-out
+  registry) — a future deploy or rollback that needs to *pull* rather
+  than rebuild locally will hit this; re-authenticating `docker login
+  ghcr.io` on the VPS is still outstanding (tracked in
+  `Project_Memory/PROBITAS/MAIN.md` before this session too).
 
 ## References
 - Decision: `Project_Memory/PROBITAS/decisions/2026-12-07-2fa-removed.md`

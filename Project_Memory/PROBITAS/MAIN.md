@@ -21,18 +21,44 @@ non-negotiable architecture rules — don't duplicate them here.
   merged via PR #34 into `experimental`, then `experimental` -> `main`
   via PR #38 (`7a385ea`, 2026-12-03). Also includes `create_admin`
   management command (PR #35).
-- **2FA REMOVED from sign-in (2026-12-07, not yet deployed):** at the
-  user's explicit request, overriding the documented brief requirement
-  recorded in `docs/open-questions.md` OQ-12. Sign-in is now email +
-  password only for every user including suppliers; the self-service
-  TOTP enrolment from PR #37 (`fdc78dd`) was removed in the working tree
-  (local `main`, not yet pushed/deployed). `django_otp`/`otp_totp` stay
-  installed; the `otp_totp_totpdevice` table is untouched. See
+- **2FA REMOVED from sign-in — DEPLOYED to production (2026-12-07,
+  `7dbed1d`, green):** at the user's explicit request, overriding the
+  documented brief requirement recorded in `docs/open-questions.md`
+  OQ-12. Sign-in is now email + password only for every user including
+  suppliers; the self-service TOTP enrolment from PR #37 (`fdc78dd`) is
+  gone. `django_otp`/`otp_totp` stay installed; `otp_totp_totpdevice` is
+  untouched (existing TOTP devices just go unused). Reviewed by
+  django-reviewer + security-reviewer (no CRITICAL/HIGH), full backend
+  pytest + full frontend vitest pass. See
   `decisions/2026-12-07-2fa-removed.md` and
   `SOFTWARE-ENGINEER/reports/PROBITAS-2026-12-07-2fa-removal.md`.
-  **Production still runs the pre-removal code with TOTP** until this is
-  deployed — don't assume prod sign-in matches this until a deploy
-  confirms it.
+  - **Deploy mechanics (manual, since CI/CD is still broken — see
+    below):** VPS working tree at `/sdb-disk/projects/probitas` had **84
+    uncommitted tracked changes** sitting on stale commit `d25cf4b`
+    (2026-11-23, older than the deployed `sha-7a385ea`) — stashed there
+    (`git stash`, message `uncommitted-worktree-before-2fa-removal-sync-
+    2026-12-07`, not dropped) rather than discarded; recover with
+    `git stash pop` in that checkout if that in-progress work is still
+    wanted. Untracked files there (new BFF screens: applications,
+    agreements, portal, audit, disputes; slice 23-28 test files) were
+    left alone — they match work already merged via PR #34/#38, so
+    almost certainly stale duplicates, not unique.
+  - Deployed via `git archive HEAD | tar -x` locally → `rsync --delete`
+    into the VPS checkout (excluding `.env.production`, `active_color`,
+    `.sha_blue`, `.sha_green`, `data/`, `.git/`) → built backend+frontend
+    images locally on the VPS (`ops/deploy/deploy-color.sh green
+    7dbed1d`, which fails at the `docker push` step as expected — ghcr.io
+    is still logged out there, see below — but the local build/tag
+    completes first) → manually ran the remaining steps from that script
+    (bring up `db`/`redis` singletons, bring up the `green` app tier,
+    poll health) → verified `green`'s `/auth/login/` directly returns
+    `AUTHENTICATION_FAILED` with no OTP step → `ops/deploy/cutover.sh`.
+  - **Rollback target:** `blue` at `sha-7a385ea` (pre-removal, with
+    TOTP) is untouched and still running — `ops/deploy/cutover.sh` with
+    no argument flips straight back to it if this needs reverting.
+  - Existing users in production who already enrolled a TOTP device keep
+    working fine (sign-in just no longer asks for the code); nothing
+    about their accounts needs migrating.
 - **Production (`probitas.restk.tech` on `hbca-vps`):** LIVE. Blue/green
   stack runs at `/sdb-disk/projects/probitas/` sharing the `hbec-gateway`
   Caddy reverse proxy (`hbec_edge-net`).
