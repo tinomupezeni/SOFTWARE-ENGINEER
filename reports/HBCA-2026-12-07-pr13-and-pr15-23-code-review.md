@@ -63,8 +63,8 @@ Pushed commit `0ba1b6c` to `restk-solutions/hbcaClassroom` (`experimental`, 25 f
 - Local `pytest` and `frontend` `eslint`/`tsc` could not execute on host because `prometheus_client` and `frontend/node_modules` live in Docker containers (no `.env` on host); GitHub Actions CI runs the full container test/lint/build suite on `experimental` push `0ba1b6c`.
 
 ## Follow-ups / Deferred
-- Confirm GitHub Actions CI is green on `experimental` (`0ba1b6c`).
-- Author/user to decide on the architectural review comments posted on PRs #13, #15, #19, #20, #22, and #23, then merge PR #13 (`experimental` → `main`), which will cleanly supersede/close #15–#23.
+- **Resolved same day (2026-12-07):** PR #18 was cherry-picked onto `main` (`c8d66c8`) and closed. The author resolved all 9 architectural review items in `6e8524a` and added 17 regression tests + E2E board loop test for `0ba1b6c` in `fcfde27`. Verified `6e8524a`/`fcfde27` and merged PR #13 (`experimental` → `main`), which automatically marked #15–#17 and #19–#23 as merged on GitHub (0 open PRs remaining).
+- **Still open:** Investigate GitHub Actions CI `startup_failure` (failing on all branches since 2 Dec 2026) and run the full backend test suite on `main`.
 
 ## References
 - Bug logs:
