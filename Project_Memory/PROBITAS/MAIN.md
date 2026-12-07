@@ -1,6 +1,6 @@
 # PROBITAS (AgriCredit) — Memory Index
 
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-07
 **Project repo:** /home/shadowe/Projects/ProbitasCo (GitHub: `restk-solutions/ProbitasCo`)
 **One-line what-it-is:** Agricultural input distribution + farmer credit platform for Tongaat sugarcane growers. Django+DRF+Celery+Postgres backend, React+Vite web frontend, React Native field app (offline).
 
@@ -20,8 +20,19 @@ non-negotiable architecture rules — don't duplicate them here.
   applications, agreements/stock, recovery files, audit trail, disputes)
   merged via PR #34 into `experimental`, then `experimental` -> `main`
   via PR #38 (`7a385ea`, 2026-12-03). Also includes `create_admin`
-  management command (PR #35) and self-service 2FA/TOTP enrolment on web
-  sign-in (PR #37, `fdc78dd`).
+  management command (PR #35).
+- **2FA REMOVED from sign-in (2026-12-07, not yet deployed):** at the
+  user's explicit request, overriding the documented brief requirement
+  recorded in `docs/open-questions.md` OQ-12. Sign-in is now email +
+  password only for every user including suppliers; the self-service
+  TOTP enrolment from PR #37 (`fdc78dd`) was removed in the working tree
+  (local `main`, not yet pushed/deployed). `django_otp`/`otp_totp` stay
+  installed; the `otp_totp_totpdevice` table is untouched. See
+  `decisions/2026-12-07-2fa-removed.md` and
+  `SOFTWARE-ENGINEER/reports/PROBITAS-2026-12-07-2fa-removal.md`.
+  **Production still runs the pre-removal code with TOTP** until this is
+  deployed — don't assume prod sign-in matches this until a deploy
+  confirms it.
 - **Production (`probitas.restk.tech` on `hbca-vps`):** LIVE. Blue/green
   stack runs at `/sdb-disk/projects/probitas/` sharing the `hbec-gateway`
   Caddy reverse proxy (`hbec_edge-net`).
@@ -63,7 +74,7 @@ non-negotiable architecture rules — don't duplicate them here.
   project's own `docs/data-model.md`, `docs/request-flows.md`,
   `docs/api-contract.md` are the real architecture source of truth and
   should be read directly rather than mirrored here.
-- `decisions/` — not yet populated.
+- `decisions/2026-12-07-2fa-removed.md` — 2FA removal, overriding OQ-12.
 - `implementation/` — not yet populated.
 - `prompts/significant-tasks.md` — not yet populated.
 - `change-history/2026-11-23-deploy-pipeline.md` — the deploy pipeline
