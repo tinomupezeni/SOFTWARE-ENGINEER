@@ -37,13 +37,22 @@ User installed `nextlevelbuilder/ui-ux-pro-max-skill` globally for `agy` and req
 9. **[LOW — Design Tokens] Three-layer token documentation / minor hex leaks:** `index.css:169-182` (`.coursing`) and `pages/Graph.tsx:145-153` (fallback hexes) contain the only raw hex values outside `@theme`. No `MASTER.md` / formal component-state matrix exists yet.
 
 ## Changes Made
-None (audit-only).
+Implemented all 4 phases on `main` (4 commits ending at `708a1b0`):
+- **Phase 1 (`e58cc2f`):** Removed duplicate legacy inline favicon in `frontend/index.html`; switched `Field` and `Textarea` in `ui.tsx` to React `useId()` and added `id`/`hint`/`error`/`aria-invalid`/`aria-describedby` parity to `Textarea`; added `active:` press states to all 4 `Button` variants; added `:root[data-color='dark']` + dark-mode baobab SVG override in `explorer.css`; added Light/Dark/System selector (`useColorChoice`/`setColorChoice`) in `useTheme.ts` and `ThemeChoiceField.tsx`.
+- **Phase 2 (`2073032`):** Raised sub-44px `<button>` elements to `min-h-11` in `DiscussionsPanel.tsx`, `Graph.tsx`, `Notes.tsx`; bumped `NotebookShelf.tsx` icon grid spacing to `gap-2` (8px); added `overscroll-behavior: contain` to `Whiteboard.tsx`, `ChatPanel.tsx`, and `LessonNotes.tsx`.
+- **Phase 3 (`ecf248f`):** Replaced 14–16 flat top tabs in `AppShell.tsx` with 4 primary destinations (`Today`, `Courses`, `Classes`, `Chat`) + grouped `More` disclosure (`Study`, `School`, `Office` for admins) with Escape/route-change close, unread badge surfacing, active secondary label, and `pb-[calc(2rem+env(safe-area-inset-bottom))]` on `<main>`. Updated `e2e/specs/reports.spec.ts` and `e2e/specs/notes-2.spec.ts` accordingly.
+- **Phase 4 (`708a1b0`):** Created zero-dependency `frontend/src/components/Icon.tsx` (`currentColor`, 1.75px stroke, `aria-hidden="true"`), replaced structural emojis in `CertificateCards.tsx`, `ClassChatButton.tsx`, `MaterialsPanel.tsx`, `NoteFiles.tsx`, and `LessonHighlights.tsx`, and extracted `.coursing` masonry hex values into CSS custom properties in `frontend/src/index.css`.
 
 ## Verification
-All counts and line numbers verified directly against `frontend/src/` on `main` (`a626bec`).
+Verified in a clean `node:24-alpine` container (matching `ci.yml` and `frontend/Dockerfile`):
+- `npm run lint` (`eslint .`): **PASS** (0 errors)
+- `npm run typecheck` (`tsc -b`): **PASS** (0 errors)
+- `npm run test:unit`: **PASS**
+- `NODE_ENV=production npm run build`: **PASS** (10.29s)
+- `npm run budget`: **PASS** — all 70 chunks within budget (`login path` 106.9 / 116.0 KB, `AuthedApp` 62.9 / 70.0 KB, `MeetingPage` 183.2 / 190.0 KB, `RichText` 133.2 / 140.0 KB).
 
 ## Follow-ups / Deferred
-- Prioritize fixing items #1 (navigation grouping / mobile IA), #2 (`useId()` + `Textarea` parity in `ui.tsx`), #3 (44px touch targets), #4 (`active:` press states), and #6 (duplicate favicon in `index.html`) in a focused UI polish PR.
+- Deploy `main` (`708a1b0`) to `hbca-vps` (blue/green) when ready to ship the UI/UX polish live.
 
 ## References
 - Skills used: `ui-ux-pro-max`, `design-system`, `ui-styling`
