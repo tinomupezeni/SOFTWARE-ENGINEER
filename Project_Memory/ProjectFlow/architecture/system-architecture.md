@@ -1,11 +1,12 @@
 # ProjectFlow — System Architecture
 
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-08
 
 ## Components
 - **`projectflow_backend`** (Django + Django REST Framework + SimpleJWT):
   one Django project, apps split by domain — `users`, `authentication`,
-  `workspaces`, `projects` (projects/tasks/milestones/time entries),
+  `workspaces`, `projects` (projects/tasks/milestones/time entries/
+  features — see "Feature tracking" below),
   `chat`, `clients`, `finance` (invoices/quotes), `helpcenter` (knowledge
   base), `company` (branding/profile), `observability` (VPS heartbeat/
   alerts), `vault` (credentials), `integrations`, `scheduler`
@@ -43,6 +44,34 @@ branch for pre-release. Not yet documented in detail here — see
 `DevOps_and_Infrastructure/` bug logs and the deployment-related reports in
 `reports/` (production-config-hardening, deployment-drift, etc.) for what's
 currently known.
+
+## Feature tracking (added 2026-12-08)
+A `projects.Feature` model tracks the product's capability list per
+project, in user-flow order, so a team can see "what does this app do"
+without reading the codebase — distinct from `Milestone` (a date
+checkpoint) and `Objective` (a workspace-level OKR goal).
+- **Backend:** `projects/models.py::Feature` — `project` FK, optional
+  self-referential `parent` FK (one level of grouping), `title`,
+  `description`, `order` (int, user-flow position), `status`
+  (`planned`/`in_progress`/`done`, manually set). `Task` gained an
+  optional `feature` FK (`on_delete=SET_NULL`). Progress is **derived, not
+  stored**: `FeatureSerializer.task_count` /
+  `completed_task_count` count linked tasks live, same pattern as
+  `ProjectSerializer.task_count`. `FeatureViewSet` follows the
+  `MilestoneViewSet` permission pattern (manager-only for
+  create/update/delete/reorder; any workspace member can flip `status`
+  alone) plus a `POST /api/features/reorder/` action
+  (`{project_id, ordered_ids}`) that bulk-sets `order` for drag-reorder.
+- **Frontend:** `src/lib/features_api.ts` (CRUD + `reorderFeatures`),
+  `FeaturesPanel.tsx` (new "Features" tab on `ProjectDetail.tsx`, drag
+  reorder via `@dnd-kit/sortable`, inline status select, per-feature
+  progress bar), `FeatureFormDialog.tsx`. `Task`/`RawTask` gained
+  `feature`/`feature_title`; `CreateTaskDialog.tsx` and
+  `TaskDetailsDialog.tsx` both got a Feature select so linking a task to a
+  feature happens from the normal task create/edit flow, not a separate UI.
+- Migration: `projects/migrations/0017_feature_task_feature.py`.
+- 6 new backend tests in `projects/tests.py::FeatureTests` (permissions,
+  task-linking/progress derivation, cross-project validation, reorder).
 
 ## Notification system (cross-cutting, relevant to GitHub integration work)
 - Backend: `users.models.Notification` — a flat model with a `type`

@@ -1,6 +1,6 @@
 # ProjectFlow — Memory Index
 
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-08
 **Project repo:** `/home/shadowe/Projects/ProjectFlow/` — two separate git repos:
 `projectflow-hq` (frontend) and `projectflow_backend` (backend), each with
 its own GitHub remote under `MutsaMyra/`.
@@ -44,6 +44,19 @@ their versions together yet.
   that opening a PR sends them a ProjectFlow notification. See
   `decisions/github-integration.md` once that planning session produces a
   decision record.
+- **Feature tracking** (2026-12-08): a `projects.Feature` model + "Features"
+  tab per project — an ordered, drag-reorderable catalogue of the product's
+  capabilities, each with a manual status and progress derived from linked
+  `Task`s (`Task.feature` FK). Backend (model, migration, serializer,
+  viewset incl. a `reorder` bulk action, 6 passing tests) and frontend
+  (`FeaturesPanel.tsx`, `FeatureFormDialog.tsx`, `features_api.ts`, plus a
+  Feature select added to `CreateTaskDialog.tsx`/`TaskDetailsDialog.tsx`)
+  are both built; see `architecture/system-architecture.md` ("Feature
+  tracking" section).
+  **Not yet committed to git** in either repo — working-tree changes on
+  `staging` in both `projectflow-hq` and `projectflow_backend` (this
+  session found both repos checked out to `staging`, not `main` as the
+  stale note below says — verify current branch before assuming).
 
 ## Map
 - `architecture/` — what the system looks like now (components, data flow,
