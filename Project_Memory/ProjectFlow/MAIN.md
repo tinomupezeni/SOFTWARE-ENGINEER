@@ -1,6 +1,6 @@
 # ProjectFlow — Memory Index
 
-**Last updated:** 2026-12-08
+**Last updated:** 2026-12-09
 **Project repo:** `/home/shadowe/Projects/ProjectFlow/` — two separate git repos:
 `projectflow-hq` (frontend) and `projectflow_backend` (backend), each with
 its own GitHub remote under `MutsaMyra/`.
@@ -32,31 +32,33 @@ their versions together yet.
   frontend (`Today.tsx`, `SprintReview.tsx`) are both built, routed, navigable
   from the sidebar, and covered by 12 passing tests as of 2026-12-07 — see
   [[../../reports/ProjectFlow-2026-12-07-sprint-commitments-feature-completion.md]].
-  **Not yet committed to git** in either repo as of this writing — still
-  working-tree changes on `main` in both `projectflow-hq` and
-  `projectflow_backend`.
+  Committed and pushed on `staging` in both `projectflow-hq` (including
+  outcome word-count hint `a8621f7`) and `projectflow_backend`, with help
+  centre documentation added in `9238047`
+  (`helpcenter/content/daily-sprint-commitments.md`).
 - **Staging branches** (`origin/staging` in both repos) are ahead of local
-  `main` with an unrelated in-flight feature: public invoice viewing
-  without login (`InvoicePublicPage` / PDF download for pro+enterprise
-  plans). Not yet merged into local `main`.
+  `main` with public invoice viewing without login (`InvoicePublicPage` / PDF
+  download for pro+enterprise plans), sprint commitments, feature tracking,
+  and updated help-centre docs (`help-2026-12-features-and-sprints`). Not yet
+  merged into `main`.
 - **Next planned feature** (as of 2026-12-07, not yet started): GitHub
   account integration — connect a user's GitHub account to ProjectFlow so
   that opening a PR sends them a ProjectFlow notification. See
   `decisions/github-integration.md` once that planning session produces a
   decision record.
-- **Feature tracking** (2026-12-08): a `projects.Feature` model + "Features"
-  tab per project — an ordered, drag-reorderable catalogue of the product's
-  capabilities, each with a manual status and progress derived from linked
-  `Task`s (`Task.feature` FK). Backend (model, migration, serializer,
-  viewset incl. a `reorder` bulk action, 6 passing tests) and frontend
-  (`FeaturesPanel.tsx`, `FeatureFormDialog.tsx`, `features_api.ts`, plus a
-  Feature select added to `CreateTaskDialog.tsx`/`TaskDetailsDialog.tsx`)
-  are both built; see `architecture/system-architecture.md` ("Feature
-  tracking" section).
-  **Not yet committed to git** in either repo — working-tree changes on
-  `staging` in both `projectflow-hq` and `projectflow_backend` (this
-  session found both repos checked out to `staging`, not `main` as the
-  stale note below says — verify current branch before assuming).
+- **Feature tracking** (2026-12-08 / 2026-12-09): a `projects.Feature` model +
+  "Features" tab per project — an ordered, drag-reorderable catalogue of the
+  product's capabilities, each with a manual status and progress derived from
+  linked `Task`s (`Task.feature` FK). Backend (`a506958`, incl. `reorder` bulk
+  action and 6 passing tests), frontend (`966cd2b`, `FeaturesPanel.tsx`,
+  `FeatureFormDialog.tsx`, `features_api.ts`, and Feature select on task
+  dialogs), and help-centre docs (`9238047`, `track-features.md`,
+  `feature-overview.md`, `seed_help_centre.py`) are all committed and pushed
+  on `staging`. See `architecture/system-architecture.md` ("Feature tracking").
+- **MCP server (`projectflow-mcp`, `/home/shadowe/Projects/projectflow-mcp`)**:
+  feature-tracking tools added (`51dc1b4`) and version bumped to `0.2.0`
+  (`a25fbdc`) on `main`; `dist/` wheel and sdist are built and awaiting
+  manual `uv publish` with a PyPI token.
 
 ## Map
 - `architecture/` — what the system looks like now (components, data flow,
