@@ -1,0 +1,35 @@
+# ChemgleeERP — Memory Index
+
+**Last updated:** 2026-12-09
+**Project repo:** `/home/shadowe/Projects/ChemgleeERP` (`github.com/winstonjthinker/ChemgleeERP`)
+**One-line what-it-is:** A clean-room Django modular-monolith + React/TypeScript ERP for a chemicals/detergent manufacturer replacing Odoo, with a single immutable general ledger, REA shadow reconciliation, and an independent accounting verification oracle.
+
+> **Canonical in-repo memory:** This repo also maintains a rich in-repo memory at `/home/shadowe/Projects/ChemgleeERP/memory-intelligence/MAIN.md` (architecture docs, ADRs `0001`–`0021`, roadmap, and `requirements-2026-12-09.md`). Keep this central index synced with it.
+
+## What this project is
+ChemgleeERP replaces an Odoo 19 setup whose financial statements, provenance, payables/receivables, and analytics could not be trusted. Every operational module posts through one balanced, hash-chained `ledger` engine (`ledger.public.post_entry`), mirrored in a `rea` shadow ledger and checked by an independent double-entry oracle (`backend/verification/`) on both SQLite and PostgreSQL in CI.
+
+## Current state
+- **Branch state:** PR #1 (`experimental` → `main`) was merged on 2026-12-09 (`a823423`) with all 6 CI checks green (`backend (sqlite)`, `backend (postgres)`, `frontend`).
+- **Core ERP built & verified:** `identity`, `crm`, `sales`, `inventory` (lots core), `purchasing`, `manufacturing` (BoM/formulas, ADR 0018), `pos` (posting done), `ledger` (hash v2 + DB immutability triggers), `accounting` (AR/AP, fiscal years), `rea`, `payroll` (Zimbabwe PAYE, AIDS levy, NSSA, ZIMDEF), `reporting`, `bff`, `messaging` (email & WhatsApp), and `seed_demo`.
+- **Scaffolded / in-flight detergent-brief modules** (`ffcfc84`, tracked in `memory-intelligence/implementation/requirements-2026-12-09.md`): `tenders`, `documents`, `commissions`, `performance`, `fleet`, `facilities`, `notifications`, `ai`, `website`, `payments`.
+- **Active work packages (WP-A → WP-G):**
+  - **WP-A:** Lots phase 2, partial fulfilment, unit-to-case packaging, shifts, manufacturing ledger, formula UI.
+  - **WP-B:** Tenders, documents (tender vs general quote templates), commissions → payroll, performance reviews & daily activity report, fleet & facility logs.
+  - **WP-C:** Critical alerts (`notifications`), AI insights (`ai`), mobile POS PWA, new BFF dashboard KPIs.
+  - **WP-D:** Data-driven roles (`identity`), CRM loss reasons / Google Calendar + ICS / email campaigns, Odoo `res.partner` CSV/XLSX import (`dataimport`).
+  - **WP-E:** Multi-currency (USD functional, ZiG) & customer/vendor credit balances.
+  - **WP-F:** E-commerce website (`website`) & Stripe / Apple Pay / Google Pay (`payments`).
+  - **WP-G:** Detergent demo catalogue (replacing furniture), full oracle verification, browser walk-through.
+- **ProjectFlow planning (Guide 28):** Stage 0 documentation (`MAIN.md`, `SPEC.md`, `features.json`, `tasks.json`) prepared on 2026-12-09; awaiting human review before loading into ProjectFlow.
+
+## Map
+- `architecture/system-architecture.md` — modular monolith layering, BFF boundary, and enforcement (`import-linter`).
+- `decisions/standing-decisions.md` — summary of accepted ADRs `0001`–`0021` (full texts live in `ChemgleeERP/memory-intelligence/decisions/`).
+- In-repo specs & reviews:
+  - `ChemgleeERP/SPEC.md` — user-flow feature specification and acceptance criteria.
+  - `ChemgleeERP/memory-intelligence/implementation/requirements-2026-12-09.md` — detergent manufacturer discovery brief & WP ownership.
+  - `ChemgleeERP/engineering-knowledge/reviews/2026-12-08-synthesis.md` — outside review panel findings & fix plan.
+
+## Related
+- Bug/issue logs & reports in `SOFTWARE-ENGINEER`: prefix `ChemgleeERP-` (none yet as of 2026-12-09).
