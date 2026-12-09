@@ -56,9 +56,10 @@ their versions together yet.
   `feature-overview.md`, `seed_help_centre.py`) are all committed and pushed
   on `staging`. See `architecture/system-architecture.md` ("Feature tracking").
 - **MCP server (`projectflow-mcp`, `/home/shadowe/Projects/projectflow-mcp`)**:
-  feature-tracking tools added (`51dc1b4`) and version bumped to `0.2.0`
-  (`a25fbdc`) on `main`; `dist/` wheel and sdist are built and awaiting
-  manual `uv publish` with a PyPI token.
+  feature-tracking tools (`51dc1b4`), daily sprint-commitment & weekly review
+  tools, and `requires-python >= 3.10` fix are all committed on `main` at
+  version `0.2.0`; `dist/` wheel and sdist are rebuilt and awaiting manual
+  `uv publish` with a PyPI token.
 
 ## Map
 - `architecture/` — what the system looks like now (components, data flow,
