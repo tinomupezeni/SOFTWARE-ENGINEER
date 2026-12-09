@@ -57,9 +57,8 @@ their versions together yet.
   on `staging`. See `architecture/system-architecture.md` ("Feature tracking").
 - **MCP server (`projectflow-mcp`, `/home/shadowe/Projects/projectflow-mcp`)**:
   feature-tracking tools (`51dc1b4`), daily sprint-commitment & weekly review
-  tools, and `requires-python >= 3.10` fix are all committed on `main` at
-  version `0.2.0`; `dist/` wheel and sdist are rebuilt and awaiting manual
-  `uv publish` with a PyPI token.
+  tools (`5dedb50`), and `requires-python >= 3.10` fix are all committed on
+  `main` and **published to PyPI as `0.2.0`**.
 
 ## Map
 - `architecture/` — what the system looks like now (components, data flow,
