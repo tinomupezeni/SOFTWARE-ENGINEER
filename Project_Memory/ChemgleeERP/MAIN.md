@@ -16,7 +16,7 @@ ChemgleeERP replaces an Odoo 19 setup whose financial statements, provenance, pa
 - **Active work packages (WP-A → WP-G):**
   - **WP-A:** Lots phase 2, partial fulfilment, unit-to-case packaging, shifts, manufacturing ledger, formula UI.
   - **WP-B:** Tenders, documents (tender vs general quote templates), commissions → payroll, performance reviews & daily activity report, fleet & facility logs.
-  - **WP-C:** Critical alerts (`notifications`), AI insights (`ai`), mobile POS PWA, new BFF dashboard KPIs.
+  - **WP-C:** Critical alerts (`notifications`), WhatsApp reminders & interactive bot (formulas, staff, quick overviews), AI insights (`ai`), mobile POS PWA, new BFF dashboard KPIs.
   - **WP-D:** Data-driven roles (`identity`), CRM loss reasons / Google Calendar + ICS / email campaigns, Odoo `res.partner` CSV/XLSX import (`dataimport`).
   - **WP-E:** Multi-currency (USD functional, ZiG) & customer/vendor credit balances.
   - **WP-F:** E-commerce website (`website`) & Stripe / Apple Pay / Google Pay (`payments`).
