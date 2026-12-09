@@ -28,6 +28,7 @@ ChemgleeERP replaces an Odoo 19 setup whose financial statements, provenance, pa
 - `decisions/standing-decisions.md` — summary of accepted ADRs `0001`–`0021` (full texts live in `ChemgleeERP/memory-intelligence/decisions/`).
 - In-repo specs & reviews:
   - `ChemgleeERP/SPEC.md` — user-flow feature specification and acceptance criteria.
+  - `ChemgleeERP/docs/api/whatsapp-bot-contract.md` — Node.js WhatsApp interface ↔ Django BFF/messaging contract (v1, button-driven, HMAC-SHA256 signed).
   - `ChemgleeERP/memory-intelligence/implementation/requirements-2026-12-09.md` — detergent manufacturer discovery brief & WP ownership.
   - `ChemgleeERP/engineering-knowledge/reviews/2026-12-08-synthesis.md` — outside review panel findings & fix plan.
 
