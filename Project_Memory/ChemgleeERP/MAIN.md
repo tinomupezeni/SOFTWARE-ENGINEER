@@ -21,7 +21,7 @@ ChemgleeERP replaces an Odoo 19 setup whose financial statements, provenance, pa
   - **WP-E:** Multi-currency (USD functional, ZiG) & customer/vendor credit balances.
   - **WP-F:** E-commerce website (`website`) & Stripe / Apple Pay / Google Pay (`payments`).
   - **WP-G:** Detergent demo catalogue (replacing furniture), full oracle verification, browser walk-through.
-- **ProjectFlow planning (Guide 28):** Stage 0 documentation (`MAIN.md`, `SPEC.md`, `features.json`, `tasks.json`) prepared on 2026-12-09; awaiting human review before loading into ProjectFlow.
+- **ProjectFlow planning (Guide 28):** Stage 0 documentation (`MAIN.md`, `SPEC.md`, `features.json`, `tasks.json`) committed to `ChemgleeERP` (`a2a3dd1`), and **ChemgleeERP** project (`7b304e3b-92d1-42e7-83f9-accdc2367faf`) created in production workspace **RESTK SaaS** (`4b4091b8-e93e-468c-aee2-e62d08b326ac`) with all 17 ordered features and 23 feature-linked tasks loaded via `projectflow-mcp 0.2.1` (8 stage-gate milestones in `tasks.json` left for a workspace manager).
 
 ## Map
 - `architecture/system-architecture.md` — modular monolith layering, BFF boundary, and enforcement (`import-linter`).
