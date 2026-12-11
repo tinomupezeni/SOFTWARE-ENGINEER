@@ -13,7 +13,7 @@ fix it in the same session you notice — don't leave it for later.
 A redesign of the UNESCO country-specific website (UNESCO Zimbabwe) built with Laravel, Blade, Tailwind CSS, Vite, Filament admin, and MySQL 8.0, packaged via Docker Compose in `unesco-country/`.
 
 ## Current state
-- **Temporarily deployed on `erp-vm` (`10.50.14.12`)** at `/home/user/unesco-country/unesco-country`, reachable at **`http://10.50.14.12:8080/`** (`/en`, `/fr`, `/admin/login`).
+- **Temporarily deployed on `erp-vm` (`10.50.14.12`)** at `/home/user/unesco-country/unesco-country`, publicly fronted via Nginx HTTPS at **`https://unesco.zchpc.ac.zw`** (upstream `http://10.50.14.12:8080`, `APP_URL=https://unesco.zchpc.ac.zw`).
 - Uses `docker-compose.override.yml` on `erp-vm` (`!override`) to publish `8080:8000` (avoiding `zchpc_api` on `8000`) and bind MySQL to `127.0.0.1:3306:3306`.
 - Previous deployment targets (`user@10.50.1.44` in `deploy.sh` and `dns@10.50.100.93` in `deploy.ps1`) were unreachable (`No route to host`) as of 2026-12-11.
 - Database migrations ran cleanly on a fresh MySQL volume; `DatabaseSeeder` has **not** yet been run (no seeded admin user yet unless created/seeded).
