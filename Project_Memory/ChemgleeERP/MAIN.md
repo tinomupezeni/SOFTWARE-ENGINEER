@@ -1,6 +1,6 @@
 # ChemgleeERP — Memory Index
 
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-11
 **Project repo:** `/home/shadowe/Projects/ChemgleeERP` (`github.com/winstonjthinker/ChemgleeERP`)
 **One-line what-it-is:** A clean-room Django modular-monolith + React/TypeScript ERP for a chemicals/detergent manufacturer replacing Odoo, with a single immutable general ledger, REA shadow reconciliation, and an independent accounting verification oracle.
 
@@ -10,7 +10,7 @@
 ChemgleeERP replaces an Odoo 19 setup whose financial statements, provenance, payables/receivables, and analytics could not be trusted. Every operational module posts through one balanced, hash-chained `ledger` engine (`ledger.public.post_entry`), mirrored in a `rea` shadow ledger and checked by an independent double-entry oracle (`backend/verification/`) on both SQLite and PostgreSQL in CI.
 
 ## Current state
-- **Branch state:** PR #1 (`experimental` → `main`) was merged on 2026-12-09 (`a823423`) with all 6 CI checks green (`backend (sqlite)`, `backend (postgres)`, `frontend`).
+- **Branch state:** PR #1 (`experimental` → `main`) was merged on 2026-12-09 (`a823423`) with all 6 CI checks green (`backend (sqlite)`, `backend (postgres)`, `frontend`). PR #2 (`experimental` → `main`, 388 files, +28,613/-576) is open as of 2026-12-11, implementing every detergent-brief module below; it is under review and not yet merged — see `ChemgleeERP-2026-12-11-pr2-discovery-brief-code-review.md` for pre-merge findings (payout idempotency/locking, email double-send race, frontend lot/money input validation gaps) that should be fixed before merge.
 - **Core ERP built & verified:** `identity`, `crm`, `sales`, `inventory` (lots core), `purchasing`, `manufacturing` (BoM/formulas, ADR 0018), `pos` (posting done), `ledger` (hash v2 + DB immutability triggers), `accounting` (AR/AP, fiscal years), `rea`, `payroll` (Zimbabwe PAYE, AIDS levy, NSSA, ZIMDEF), `reporting`, `bff`, `messaging` (email & WhatsApp), and `seed_demo`.
 - **Scaffolded / in-flight detergent-brief modules** (`ffcfc84`, tracked in `memory-intelligence/implementation/requirements-2026-12-09.md`): `tenders`, `documents`, `commissions`, `performance`, `fleet`, `facilities`, `notifications`, `ai`, `website`, `payments`.
 - **Active work packages (WP-A → WP-G):**
@@ -33,4 +33,5 @@ ChemgleeERP replaces an Odoo 19 setup whose financial statements, provenance, pa
   - `ChemgleeERP/engineering-knowledge/reviews/2026-12-08-synthesis.md` — outside review panel findings & fix plan.
 
 ## Related
-- Bug/issue logs & reports in `SOFTWARE-ENGINEER`: prefix `ChemgleeERP-` (none yet as of 2026-12-09).
+- Bug/issue logs & reports in `SOFTWARE-ENGINEER`: prefix `ChemgleeERP-`.
+  - `reports/ChemgleeERP-2026-12-11-pr2-discovery-brief-code-review.md` — pre-merge code review of PR #2 against the Principal Engineer code-review guide.
