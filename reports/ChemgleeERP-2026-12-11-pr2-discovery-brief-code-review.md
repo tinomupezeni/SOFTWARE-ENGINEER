@@ -3,7 +3,10 @@
 **Date:** 2026-12-11
 **Project:** ChemgleeERP
 **Type:** Audit (pre-merge code review)
-**Status:** Completed
+**Status:** Completed (findings 1–7, 9, 10 fixed and pushed; findings on
+hardcoded CRM rates, the dead `record_quotation_event` hook, and the
+uncross-checked balance selectors left open as architectural decisions —
+see Follow-ups)
 
 ## Summary
 Reviewed PR #2 (`experimental` → `main`, 388 files, +28,613/-576) against the
@@ -117,36 +120,64 @@ refuted as intentional, ADR-backed behavior rather than bugs.
   new capability to the same roles that held the old one (ADR 0022).
 
 ## Changes Made
-None yet — this is a pre-merge review. No code was changed as part of this
-report; findings are handed back for the PR author to fix before merge.
+Findings 1–3 (payout idempotency/locking, email double-send), 4
+(variance-split rounding), 5–7 and 10 (frontend loading-state races and
+missing validation), and 9 (mid-campaign template deactivation) were fixed
+directly on `experimental`, one commit per module/concern, each pushed
+immediately:
+- `28ddd2e` — `accounting/services/advances.py`, `gateway.py`
+- `bb7bb1b` — `crm/services/email_automation.py`
+- `20d7348` — `purchasing/services/orders.py`
+- `65429a5` — `frontend/.../ReceiveModal.tsx`
+- `3bac0dc` — `frontend/.../ProduceModal.tsx`, `ManufacturingOrderDetailPage.tsx`
+- `412cbc1` — `frontend/.../SalesCommandBar.tsx`
+- `cae04f8` — `frontend/.../TenderDetailPage.tsx`
+
+The three architectural items (hardcoded CRM rates, dead
+`record_quotation_event` hook, uncross-checked balance selectors) were
+**not** fixed here — each needs a design decision, not a patch, per this
+org's "pause and verify, don't silently deviate" rule. Opened as GitHub
+issues instead: `winstonjthinker/ChemgleeERP#3`, `#4`, `#5`. A PR review
+summarizing both the fixes and the deferred items was posted on PR #2.
 
 ## Verification
-Review method only (static reading + verification passes); no load/
-concurrency tests were run against the flagged race conditions. The PR's
-own CI evidence (`lint-imports`, `pytest`, `npm run typecheck/lint/build`)
-was not independently re-run as part of this review.
+- `lint-imports`: 28 contracts kept, 0 broken (after fixes).
+- Full backend `pytest` suite: all green (local venv dependencies were
+  stale — `reportlab`/`python-docx` had to be reinstalled per
+  `requirements/dev.txt` before the suite could even run; this was a local
+  environment gap, not a PR bug, since the pins are correctly declared in
+  `requirements/base.txt`).
+- `python manage.py makemigrations --check --dry-run`: no changes.
+- `npm run typecheck`, `npm run lint`, `npm run build`: all green after the
+  frontend fixes.
 
 ## Follow-ups / Deferred
-- PR author should fix findings 1–3 (payout idempotency/locking, email
-  double-send) before merge — these touch money and customer communication
-  directly.
-- Findings 5–7 and 10 (frontend loading-state races, missing validation)
-  should be fixed before merge; they're straightforward UI guards.
-- Finding 4 (variance-split rounding) and finding 9 (mid-campaign
-  deactivation) are correctness bugs but lower urgency — fine as fast-follow
-  if the author prefers to merge first.
-- The two uncross-checked balance calculations (ledger vs. accounting
-  selectors) are worth a follow-up decision record if a discrepancy is ever
-  observed in practice — not an immediate blocker.
+- `winstonjthinker/ChemgleeERP#3` — move CRM discount rates and the default
+  credit limit out of Python constants into configuration (settings table
+  or effective-dated file), per this repo's "rates are configuration, not
+  code" rule.
+- `winstonjthinker/ChemgleeERP#4` — decide the contract for
+  `sales.public.record_quotation_event` (or drop the dead `getattr` probes
+  in `documents`/`tenders` if it's no longer wanted) and implement it for
+  real.
+- `winstonjthinker/ChemgleeERP#5` — decide whether `ledger.selectors.balances`
+  or `accounting.selectors.balances` is canonical for the "wrong side of
+  control account" figure, or add a reconciliation between them similar to
+  the existing REA shadow-ledger pattern.
+- Non-blocking: `manufacturing/api/views.py` `BomListView.get`'s switch to
+  paginated (500) has no frontend paging wired up yet — no current caller
+  exceeds 500 rows, so left as-is; worth a ticket if that changes.
 
 ## References
 - Review guide: `Principal_Engineer/engineering-guides/24. Code Review.md`
 - PR: `winstonjthinker/ChemgleeERP#2`
+- Issues opened: `winstonjthinker/ChemgleeERP#3`, `#4`, `#5`
 - Related ADRs cited in findings: 0015, 0018, 0022, 0025, 0027, 0028
 - Project memory: `Project_Memory/ChemgleeERP/MAIN.md`
 
 ---
 
 **Completed By:** Claude Sonnet 5
-**Duration:** ~20 min (two review passes; first hit GitHub's 300-file diff
-limit and was relaunched against the local branch diff)
+**Duration:** ~20 min review (two passes; first hit GitHub's 300-file diff
+limit and was relaunched against the local branch diff) + ~40 min fixing,
+verifying, and filing follow-ups
