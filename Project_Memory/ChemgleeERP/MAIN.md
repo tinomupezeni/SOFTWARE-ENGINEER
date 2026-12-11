@@ -1,6 +1,6 @@
 # ChemgleeERP — Memory Index
 
-**Last updated:** 2026-12-11 (PR #7 frontend UI redesign merged to `main` at `3e382c6`)
+**Last updated:** 2026-12-11 (PR #8 SwiftPOS mobile terminal integration & login redesign merged to `main`)
 **Project repo:** `/home/shadowe/Projects/ChemgleeERP` (`github.com/winstonjthinker/ChemgleeERP`)
 **One-line what-it-is:** A clean-room Django modular-monolith + React/TypeScript ERP for a chemicals/detergent manufacturer replacing Odoo, with a single immutable general ledger, REA shadow reconciliation, and an independent accounting verification oracle.
 
@@ -36,3 +36,4 @@ ChemgleeERP replaces an Odoo 19 setup whose financial statements, provenance, pa
 - Bug/issue logs & reports in `SOFTWARE-ENGINEER`: prefix `ChemgleeERP-`.
   - `reports/ChemgleeERP-2026-12-11-pr2-discovery-brief-code-review.md` — pre-merge code review of PR #2 against the Principal Engineer code-review guide.
   - `reports/ChemgleeERP-2026-12-11-frontend-ui-redesign.md` — PR #7 (`3e382c6`) frontend UI modernization (white light-mode default + opt-in dark mode, grouped collapsible sidebar, inline SVG module icons, `⌘K` Quick Jump, modernized shared UI primitives).
+  - `reports/ChemgleeERP-2026-12-11-swiftpos-mobile-integration.md` — PR #8 direct SwiftPOS mobile terminal integration (`PosTerminal`, `/api/v1/pos/mobile/*`, `/pos/terminals` UI) and enterprise split login page redesign.
