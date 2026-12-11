@@ -3,10 +3,11 @@
 **Date:** 2026-12-11
 **Project:** ChemgleeERP
 **Type:** Audit (pre-merge code review)
-**Status:** Completed (findings 1–7, 9, 10 fixed and pushed; findings on
-hardcoded CRM rates, the dead `record_quotation_event` hook, and the
-uncross-checked balance selectors left open as architectural decisions —
-see Follow-ups)
+**Status:** Completed. Findings 1–7, 9, 10 fixed and pushed; PR #2 merged
+to `main`. Findings on hardcoded CRM rates, the dead
+`record_quotation_event` hook, and the uncross-checked balance selectors
+left as architectural decisions, tracked as a single PR comment on #2
+(see Follow-ups) rather than separate issues.
 
 ## Summary
 Reviewed PR #2 (`experimental` → `main`, 388 files, +28,613/-576) against the
@@ -136,9 +137,13 @@ immediately:
 The three architectural items (hardcoded CRM rates, dead
 `record_quotation_event` hook, uncross-checked balance selectors) were
 **not** fixed here — each needs a design decision, not a patch, per this
-org's "pause and verify, don't silently deviate" rule. Opened as GitHub
-issues instead: `winstonjthinker/ChemgleeERP#3`, `#4`, `#5`. A PR review
-summarizing both the fixes and the deferred items was posted on PR #2.
+org's "pause and verify, don't silently deviate" rule. They were initially
+opened as separate GitHub issues (`#3`, `#4`, `#5`), but per the user's
+preference these belong as review comments on the PR they were found in,
+not standalone issues — so the issues were closed and the same three
+findings were consolidated into one comment on PR #2
+(`#issuecomment-7622631490`) instead. PR #2 was merged to `main`
+(2026-12-11T13:35:44Z) once all 7 correctness fixes were verified green.
 
 ## Verification
 - `lint-imports`: 28 contracts kept, 0 broken (after fixes).
@@ -152,16 +157,16 @@ summarizing both the fixes and the deferred items was posted on PR #2.
   frontend fixes.
 
 ## Follow-ups / Deferred
-- `winstonjthinker/ChemgleeERP#3` — move CRM discount rates and the default
-  credit limit out of Python constants into configuration (settings table
-  or effective-dated file), per this repo's "rates are configuration, not
-  code" rule.
-- `winstonjthinker/ChemgleeERP#4` — decide the contract for
-  `sales.public.record_quotation_event` (or drop the dead `getattr` probes
-  in `documents`/`tenders` if it's no longer wanted) and implement it for
-  real.
-- `winstonjthinker/ChemgleeERP#5` — decide whether `ledger.selectors.balances`
-  or `accounting.selectors.balances` is canonical for the "wrong side of
+All three tracked as a single comment on PR #2 rather than separate issues
+(see References) — the three asks remain:
+- Move CRM discount rates and the default credit limit out of Python
+  constants into configuration (settings table or effective-dated file),
+  per this repo's "rates are configuration, not code" rule.
+- Decide the contract for `sales.public.record_quotation_event` (or drop
+  the dead `getattr` probes in `documents`/`tenders` if it's no longer
+  wanted) and implement it for real.
+- Decide whether `ledger.selectors.balances` or
+  `accounting.selectors.balances` is canonical for the "wrong side of
   control account" figure, or add a reconciliation between them similar to
   the existing REA shadow-ledger pattern.
 - Non-blocking: `manufacturing/api/views.py` `BomListView.get`'s switch to
@@ -170,8 +175,11 @@ summarizing both the fixes and the deferred items was posted on PR #2.
 
 ## References
 - Review guide: `Principal_Engineer/engineering-guides/24. Code Review.md`
-- PR: `winstonjthinker/ChemgleeERP#2`
-- Issues opened: `winstonjthinker/ChemgleeERP#3`, `#4`, `#5`
+- PR: `winstonjthinker/ChemgleeERP#2` (merged)
+- Architectural follow-ups: PR #2 comment
+  `winstonjthinker/ChemgleeERP#issuecomment-7622631490` (issues #3, #4, #5
+  were opened then closed in favor of this single PR comment, per user
+  preference for findings to live on the PR where they were found)
 - Related ADRs cited in findings: 0015, 0018, 0022, 0025, 0027, 0028
 - Project memory: `Project_Memory/ChemgleeERP/MAIN.md`
 
