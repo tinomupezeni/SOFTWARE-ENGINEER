@@ -1,6 +1,6 @@
 # Attendance (Verified Attendance Platform / "VerifiedHQ") — Memory Index
 
-**Last updated:** 2026-12-13
+**Last updated:** 2026-12-13 (dashboard-wiring update)
 **Project repo:** /home/shadowe/Projects/Attendance (github.com/tinomupezeni/VerifiedHQ)
 **One-line what-it-is:** Cryptographically-verified workplace attendance platform for African enterprise environments (unreliable power/connectivity), using multi-signal sensor fusion (GPS geofence, Wi-Fi BSSID constellation, BLE beacon proximity, facial liveness, behavioral anomaly detection) instead of self-reported timekeeping.
 
@@ -35,16 +35,38 @@ UNCERTAIN / REJECTED / SUSPICIOUS) rather than boolean present/absent.
 - **Admin dashboard** (`admin/`): was a Laravel/Blade server-rendered app;
   **replaced wholesale on 2026-12-13** with a Lovable-built React 19 +
   TanStack Start frontend (from `github.com/tinomupezeni/screenshot-to-pixel-25`,
-  squash-imported, no upstream git history kept). The new frontend runs
-  entirely on mock data (`src/components/verified/data.ts`) — it is NOT
-  wired to the FastAPI backend yet. The old Laravel app's uncommitted
-  edits at replace-time were preserved via `git stash` ("pre-replace:
-  uncommitted Laravel admin edits") rather than deleted outright.
+  squash-imported, no upstream git history kept). The old Laravel app's
+  uncommitted edits at replace-time were preserved via `git stash`
+  ("pre-replace: uncommitted Laravel admin edits") rather than deleted
+  outright.
+  **Wired to the live backend later the same session** (`admin/src/lib/api.ts`,
+  `admin/src/hooks/use-attendance-api.ts`): Overview, Attendance/
+  Exceptions, Employees, Worksites and the Reports worksite table now
+  render real `/admin/ledger`, `/admin/workplaces`, `/admin/employees`
+  data and real per-event evidence (`/exceptions/{id}`) when the backend
+  is reachable, falling back to the original illustrative demo data
+  (`demoAttendance`/`demoSites` in `data.ts`) otherwise — a "Live
+  workspace"/"Demo workspace" indicator always shows which mode is active.
+  The evidence dialog's manager decision now calls the real
+  `POST /exceptions/{id}/override` for live records. Audit trail and
+  Settings sections are still demo-only (no backend endpoint to back
+  them). Requires `VITE_API_BASE_URL` (see `admin/.env.example`) and the
+  backend's `ADMIN_DASHBOARD_ORIGINS` CORS env var to be set correctly —
+  see `docs/integrations/hikvision-fingerprint-terminals.md` and
+  `docker-compose.yml` for the dev defaults. Verified against a real
+  Postgres/PostGIS+Redis+FastAPI stack this session (not just type-
+  checked) — see
+  `reports/Attendance-2026-12-13-admin-dashboard-live-wiring.md`.
 - **Mobile** (`mobile/`): Flutter app, BYOD + kiosk modes — unexamined in
-  detail this session.
-- Known next step: wire the new admin frontend to the real backend API
-  (auth, live ledger/exception data) — explicitly deferred, tracked in
-  `admin/roadmap.md`.
+  detail this session. Note: its hardcoded backend base URL
+  (`mobile/lib/services/api_service.dart`) uses host port **8010**, the
+  same port docker-compose maps the backend to — this is the
+  authoritative port; don't trust `:8000` in older docs (bug found/fixed
+  2026-12-13, see `DevOps_and_Infrastructure/Attendance-2026-12-13-backend-port-mismatch-docs-vs-compose.md`).
+- Known next step: Audit trail / Settings wiring once the backend grows
+  the endpoints to back them; Wi-Fi/BLE anchor counts and an
+  offline/reconciliation signal aren't exposed by any admin endpoint yet
+  either (Worksites section shows "—" rather than fabricating them).
 
 ## Map
 - `architecture/` — system/database/frontend shape (still the unfilled
@@ -79,4 +101,5 @@ UNCERTAIN / REJECTED / SUSPICIOUS) rather than boolean present/absent.
 - Reports: see `SOFTWARE-ENGINEER/reports/`, filename prefix `Attendance-`
   (and `VERIFIEDHQ-` for the same reason).
 - `Attendance-2026-12-13-admin-frontend-swap-and-hikvision-ingestion.md`
-  (this session's report).
+  and `Attendance-2026-12-13-admin-dashboard-live-wiring.md` (this
+  session's reports).
