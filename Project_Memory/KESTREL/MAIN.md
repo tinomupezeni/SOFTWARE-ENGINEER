@@ -1,31 +1,37 @@
 # KESTREL — Memory Index
 
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-14
 **Project repo:** `/home/shadowe/Projects/Kestrel Dispatch` (origin: `https://github.com/tinomupezeni/screenshot-to-pixel.git`)
-**One-line what-it-is:** TanStack Start + Vite + React 19 + Tailwind CSS + shadcn/ui application for live Kestrel Dispatch parcel tracking and staff/courier dispatch in Harare.
+**One-line what-it-is:** TanStack Start + Vite + React 19 + Tailwind CSS + shadcn/ui Compliance-as-a-Service (CaaS) parcel tracking and B2B courier dispatch platform for inner-city Harare, Zimbabwe.
 
 Read this file first, every session, before touching the codebase.
 
 ## What this project is
-Kestrel Dispatch is a parcel tracking and courier dispatch web application for Harare, Zimbabwe. On 2026-12-09, the earlier Next.js prototype was replaced with the Lovable-built TanStack Start codebase from `https://github.com/tinomupezeni/screenshot-to-pixel.git` (preserving `prd.md`).
+Kestrel Dispatch is a B2B parcel tracking and courier dispatch web application for inner-city Harare (CBD, Avenues, Avondale, Belgravia, Milton Park, Newlands, Eastlea). On 2026-12-09, the earlier Next.js prototype was replaced with the Lovable-built TanStack Start codebase. On 2026-12-14, product strategy (`research.md`, `prd.md`, `roadmap.md`) was realigned from generic motorbike dispatch / P2P bidding to **Compliance-as-a-Service (CaaS)** last-mile infrastructure (ZIMRA FDMS 15.5% VAT consolidated billing, physical-digital tamper-evident custody, Legal SI 76 & MCAZ pharma packs, POTRAZ SI 155/2024 governance) with a Phase 2 **Managed Principal Reseller** marketplace.
 
 ## Current state
-- **Active Codebase (verified 2026-12-09):**
-  - **Framework:** TanStack Start (`@tanstack/react-start` + `@tanstack/react-router`) on Vite 8 + React 19 + Tailwind CSS v4 + shadcn/ui + Bun (`bun.lock`).
-  - **Routes:** `/` (`src/routes/index.tsx`), `/dispatch` (`src/routes/dispatch.tsx`), `/courier` (`src/routes/courier.tsx`), `/auth` (`src/routes/auth.tsx`).
-  - **Core Kestrel components:** `src/components/kestrel/{app-shell,journey-map,staff,tracker}.tsx`, `src/lib/dispatch.ts`.
-  - **Tests & Build:** `bun install`, `bun run test` (Vitest — 2 test files), and `bun run build` (Vite + Nitro) all passed cleanly.
+- **Active Codebase (verified 2026-12-14):**
+  - **Framework:** TanStack Start (`@tanstack/react-start` + `@tanstack/react-router`) on Vite 8 + React 19 + Tailwind CSS v4 + shadcn/ui + Leaflet (`ClientOnly`) + OSRM routing + Bun (`bun.lock`).
+  - **Routes:** `/` (`src/routes/index.tsx`), `/dispatch` (`src/routes/dispatch.tsx`), `/courier` (`src/routes/courier.tsx`), `/admin` (`src/routes/admin.tsx`), `/auth` (`src/routes/auth.tsx`).
+  - **Core Kestrel modules:** `src/components/kestrel/{app-shell,journey-map,staff,tracker,admin}.tsx`, `src/lib/{dispatch,harare-zones,routing,staff-api,staff-store.server}.ts`.
+  - **Uncommitted local working tree:** Contains `/admin`, OSRM routing (`src/lib/routing.ts`), Harare zone presets (`src/lib/harare-zones.ts`), and a local JSON file-backed server store (`src/lib/staff-store.server.ts` -> `.kestrel-data/kestrel-db.json`) replacing Supabase calls.
+  - **Known regressions in uncommitted store (scheduled for Phase 1A):** `trackShipmentBySeal()` bypasses `tracking_token` validation; `listShipmentsForStaff()` exposes `pin` and `tracking_token` to couriers; `updateShipmentRun()` does not append timestamps to `events`; ephemeral JSON storage won't persist on serverless/Lovable deployments.
+  - **Tests:** `bun run test` passes (2 test files, 5 tests).
+  - **Strategic docs:** `research.md`, `prd.md`, `roadmap.md` are aligned to the CaaS positioning and Gate 0–2 roadmap.
   - **Lovable rules (`AGENTS.md`):** Connected to Lovable; avoid rewriting published git history, do not hand-edit `supabase/migrations/`, `drizzle/`, or generated files.
 
 ## Map
-- `architecture/milestone-1-overview.md` — historical notes from the initial Next.js Milestone 1 prototype (superseded by the TanStack Start codebase).
+- `decisions/caas-positioning-and-phase2-pivot.md` — why Kestrel rejected P2P fare bidding in favor of CaaS + Managed Principal Reseller Phase 2.
+- `architecture/milestone-1-overview.md` — historical notes from the initial Next.js Milestone 1 prototype (superseded).
 - `decisions/realtime-fallback-and-leaflet.md` — historical notes from the initial prototype.
 
 ## Known gaps / don't trust this for
-- The `architecture/` and `decisions/` sub-files still reflect the superseded Next.js prototype; inspect `src/components/kestrel/` and `src/routes/` directly until those sub-files are rewritten for TanStack Start.
+- `architecture/milestone-1-overview.md` still reflects the superseded Next.js prototype; inspect `src/components/kestrel/` and `src/routes/` directly.
+- Persistence direction (Option A: Supabase via Lovable vs. Option B: standalone Postgres/Drizzle) is awaiting user confirmation before Phase 1A starts.
 
 ## Related
 - Reports:
   - `SOFTWARE-ENGINEER/reports/KESTREL-2026-12-09-milestone-1-mvp.md` (superseded)
   - `SOFTWARE-ENGINEER/reports/KESTREL-2026-12-09-indrive-redesign-google-maps-custom-backend.md` (superseded)
-  - `SOFTWARE-ENGINEER/reports/KESTREL-2026-12-09-replace-nextjs-with-tanstack-start.md` (current)
+  - `SOFTWARE-ENGINEER/reports/KESTREL-2026-12-09-replace-nextjs-with-tanstack-start.md`
+  - `SOFTWARE-ENGINEER/reports/KESTREL-2026-12-14-caas-alignment-and-gap-plan.md` (current)
