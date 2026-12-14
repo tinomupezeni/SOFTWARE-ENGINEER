@@ -14,9 +14,10 @@ Kestrel Dispatch is a B2B parcel tracking and courier dispatch web application f
   - **Framework:** TanStack Start (`@tanstack/react-start` + `@tanstack/react-router`) on Vite 8 + React 19 + Tailwind CSS v4 + shadcn/ui + Leaflet (`ClientOnly`) + OSRM routing + Bun (`bun.lock`).
   - **Routes:** `/` (`src/routes/index.tsx`), `/dispatch` (`src/routes/dispatch.tsx`), `/courier` (`src/routes/courier.tsx`), `/admin` (`src/routes/admin.tsx`), `/auth` (`src/routes/auth.tsx`).
   - **Core Kestrel modules:** `src/components/kestrel/{app-shell,journey-map,staff,tracker,admin}.tsx`, `src/lib/{dispatch,harare-zones,routing,staff-api,staff-store.server}.ts`.
-  - **Uncommitted local working tree:** Contains `/admin`, OSRM routing (`src/lib/routing.ts`), Harare zone presets (`src/lib/harare-zones.ts`), and a local JSON file-backed server store (`src/lib/staff-store.server.ts` -> `.kestrel-data/kestrel-db.json`) replacing Supabase calls.
-  - **Known regressions in uncommitted store (scheduled for Phase 1A):** `trackShipmentBySeal()` bypasses `tracking_token` validation; `listShipmentsForStaff()` exposes `pin` and `tracking_token` to couriers; `updateShipmentRun()` does not append timestamps to `events`; ephemeral JSON storage won't persist on serverless/Lovable deployments.
-  - **Tests:** `bun run test` passes (2 test files, 5 tests).
+  - **Persistence (Option B — standalone Postgres + Drizzle, verified 2026-12-14):** `src/db/schema.ts`, `src/db/index.ts`, `drizzle.config.ts`, `docker-compose.yml`, `.env.example`, and `db:generate`/`db:migrate`/`db:push`/`db:studio` scripts in `package.json`. Uses PostgreSQL via Drizzle when `DATABASE_URL` is set, with an in-memory dev/test fallback when unset.
+  - **Phase 1A Hardening (completed 2026-12-14):** Strict constant-time `tracking_token` enforcement on public lookup; courier `pin`/`tracking_token` stripping via `sanitizeShipmentForStaff()`; immutable `shipment.events` timestamps recorded on creation & milestones and rendered in `tracker.tsx`; 7-day expiring sessions + `secure` production cookies; env-configured bootstrap admin credentials; `import.meta.env.DEV` gating on quick-fill auth buttons.
+  - **Tests & Build:** `bun run test` (3 test files, 9 tests) and `bun run build` (Vite + Nitro) both pass cleanly.
+  - **Next phase:** Phase 1B (Corporate Accounts + Matter Codes, physical seal photo capture + Chain-of-Custody Certificate, Legal SI 76 & MCAZ Pharma compliance packs).
   - **Strategic docs:** `research.md`, `prd.md`, `roadmap.md` are aligned to the CaaS positioning and Gate 0–2 roadmap.
   - **Lovable rules (`AGENTS.md`):** Connected to Lovable; avoid rewriting published git history, do not hand-edit `supabase/migrations/`, `drizzle/`, or generated files.
 
