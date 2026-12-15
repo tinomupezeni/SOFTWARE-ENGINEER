@@ -1,6 +1,6 @@
 # ChemgleeERP — Memory Index
 
-**Last updated:** 2026-12-15 (WP-A lots-phase-2 demo-tracking gap closed on `experimental`; note below that this index is stale relative to `experimental`'s later ADR 0061/0062 recall work, found only during this session)
+**Last updated:** 2026-12-15 (WP-A lots-phase-2 and partial-fulfilment demo-tracking gaps closed on `experimental`; note below that this index is stale relative to `experimental`'s later ADR 0061/0062 recall work, found only during this session)
 **Project repo:** `/home/shadowe/Projects/ChemgleeERP` (`github.com/winstonjthinker/ChemgleeERP`)
 **One-line what-it-is:** A clean-room Django modular-monolith + React/TypeScript ERP for a chemicals/detergent manufacturer replacing Odoo, with a single immutable general ledger, REA shadow reconciliation, and an independent accounting verification oracle.
 
@@ -26,6 +26,17 @@ ChemgleeERP replaces an Odoo 19 setup whose financial statements, provenance, pa
   `reports/ChemgleeERP-2026-12-15-demo-lot-tracking-wp-a-lots-phase-2.md`; bug log:
   `Backend_and_API/ChemgleeERP-2026-12-15-test-effectiveness-helper-reuse-bug.md`. Deferred: a frontend Lots
   list/detail page (zero lot-aware UI exists outside the recall banner/contact log) and POS lot UI.
+- **2026-12-15 — WP-A partial fulfilment (ADR 0015), demo-tracking gap:** same pattern as lots phase 2 above — ADR
+  0015 (partial delivery/invoice, partial receipt with backorder, partial production, "cents always close") was
+  already fully built and unit-tested; the demo seed had never once left a delivery, receipt or production batch
+  partial. Closed with a TDD test (`demo/tests/test_seed_demo.py::_partial_fulfilment_flows_exist`) and three new,
+  self-contained demo documents (SO9 partially delivered/invoiced, PO7 partially received with a backorder, a
+  second FG-FLP20 MO partially produced). This immediately surfaced a real, previously-invisible bug: the
+  sales-performance `invoiced` dashboard figure summed the whole order total instead of the actual invoiced amount
+  on a partial invoice (latent since ADR 0015 was built — no order had ever been invoiced for less than its total
+  before). Fixed in its own commit. Commits `9d70ee2` (bug fix), `599b8f7` (the demo feature that found it) on
+  `experimental`, pushed. Full detail: `reports/ChemgleeERP-2026-12-15-demo-partial-fulfilment-wp-a-adr-0015.md`;
+  bug log: `Backend_and_API/ChemgleeERP-2026-12-15-sales-performance-invoiced-overstated-on-partial-invoice.md`.
 - **Branch state (PR #10, now superseded by ~217 later commits — see staleness note above):** PR #10 (`experimental` → `main`, "Ledger views, payment terms, manufacturing OEE and unbuild, waiting deliveries, analytics in every module") was reviewed pre-merge (`code-review` at `high`, `--comment`) and **merged to `main`** on 2026-12-13T16:27:23Z as `2dceb02`. Covers General Ledger views, Accounting Journals dashboard, payment terms with instalments (ADR 0046), customer debit notes (ADR 0047), manufacturing Unbuild (ADR 0048), lot choice when weighing (ADR 0049), OEE per work centre/plant (ADR 0050), OEE target/trend (ADR 0051), Unbuild by formula (ADR 0052), planned time per work centre (ADR 0053), sales confirming-creates-delivery/waiting deliveries (ADR 0054), and per-module Analytics pages on Apache ECharts (ADR 0055). The review found 3 real bugs (none architectural): CRM analytics bucketing Won leads by `close_date` instead of an actual won-transition timestamp, aged-balances FX currency buckets not summing exactly to the GL total on instalment terms, and a missing no-op guard on the payment-term setter. While verifying the fixes with the full test suite, also found and fixed an unrelated, pre-existing, date-drift-triggered bug in the demo seed (`demo/flows.py`'s `bill()` helper never recorded the ADR 0033 supplier tax invoice reference) — confirmed via a `git worktree` diff against `main` that this predated PR #10. All 4 fixes committed individually and pushed immediately. **GitHub Actions CI could not run at all** on this push — `gh run view` showed a billing/spending-limit block on the repo owner's account, not a test failure — so the merge was done manually (`gh pr merge --admin`) on the strength of local verification (`pytest -q` exit 0, `lint-imports` 29/29, clean `makemigrations --check`) after explicit user sign-off to skip CI. Full detail: `reports/ChemgleeERP-2026-12-13-pr10-code-review-and-merge.md`.
 - **Known open issues (unresolved, found during this session, not yet fixed):**
   - Frontend login bug: clicking a demo-staff picker fills the login form correctly, but submitting with the prefilled credentials fails to route into the app. Backend login API and the Vite dev-proxy + CSRF flow both work correctly via direct `curl` replication, so the bug is suspected to be a live-browser-only runtime issue that needs a connected Chrome session to reproduce and diagnose — not yet done.
