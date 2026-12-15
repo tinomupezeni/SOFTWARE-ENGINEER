@@ -1,6 +1,8 @@
 # ChemgleeERP — Memory Index
 
-**Last updated:** 2026-12-15 (WP-A complete on `experimental`: lots-phase-2, partial-fulfilment, packaging/packing demo-tracking gaps closed, batch-shift/partial-production and manufacturing-ledger verified; note below that this index is stale relative to `experimental`'s later ADR 0061/0062 recall work and ADR 0102-0109, found only during this session)
+**Last updated:** 2026-12-15 (WP-A complete on `experimental`; WhatsApp bot gap closed — an admin can now link a
+WhatsApp number, demo-verified end to end; note below that this index is stale relative to `experimental`'s later
+ADR 0061/0062 recall work and ADR 0102-0115, found only during this session)
 **Project repo:** `/home/shadowe/Projects/ChemgleeERP` (`github.com/winstonjthinker/ChemgleeERP`)
 **One-line what-it-is:** A clean-room Django modular-monolith + React/TypeScript ERP for a chemicals/detergent manufacturer replacing Odoo, with a single immutable general ledger, REA shadow reconciliation, and an independent accounting verification oracle.
 
@@ -65,6 +67,17 @@ ChemgleeERP replaces an Odoo 19 setup whose financial statements, provenance, pa
   onto concurrent upstream work that added a ruff linter (ADR 0114) mid-session — verified clean against it.
   **WP-A is now complete** (lots, partial fulfilment, packaging/packing, batch shifts, manufacturing ledger — five
   ProjectFlow tasks). Full detail: `reports/ChemgleeERP-2026-12-15-manufacturing-ledger-wp-a-final.md`.
+- **2026-12-15 — WhatsApp bot (formulas, staff, quick overviews):** the bot itself (Django `bff/composers/whatsapp.py`
+  menu tree + Node.js `whatsapp-bot/` transport) was already fully built and tested, but no administrator could
+  ever link a WhatsApp number to an account — `identity.User.whatsapp_number` had a read-only resolver and no
+  write path anywhere. Added `identity.services.access.set_whatsapp_number` + `POST
+  /identity/users/{id}/whatsapp` (identity.manage, E.164 validated, unique), exposed via `identity.public`. Linked
+  two demo users (farai, chipo) through it and added a demo-seed test driving the real signed `POST
+  /bff/v1/whatsapp/interact` contract through home, formulas, staff directory and overview KPIs. Commits
+  `52d7c80`/`63c284c` on `experimental`, pushed as `a675bb4`. Full detail:
+  `reports/ChemgleeERP-2026-12-15-whatsapp-bot-formulas-staff-overview.md`; bug log:
+  `Backend_and_API/ChemgleeERP-2026-12-15-whatsapp-bot-had-no-way-to-link-a-number.md`.
+  **Follow-up (not done):** no Settings/Staff-directory UI control yet calls this endpoint — API-only today.
 - **Branch state (PR #10, now superseded by ~217 later commits — see staleness note above):** PR #10 (`experimental` → `main`, "Ledger views, payment terms, manufacturing OEE and unbuild, waiting deliveries, analytics in every module") was reviewed pre-merge (`code-review` at `high`, `--comment`) and **merged to `main`** on 2026-12-13T16:27:23Z as `2dceb02`. Covers General Ledger views, Accounting Journals dashboard, payment terms with instalments (ADR 0046), customer debit notes (ADR 0047), manufacturing Unbuild (ADR 0048), lot choice when weighing (ADR 0049), OEE per work centre/plant (ADR 0050), OEE target/trend (ADR 0051), Unbuild by formula (ADR 0052), planned time per work centre (ADR 0053), sales confirming-creates-delivery/waiting deliveries (ADR 0054), and per-module Analytics pages on Apache ECharts (ADR 0055). The review found 3 real bugs (none architectural): CRM analytics bucketing Won leads by `close_date` instead of an actual won-transition timestamp, aged-balances FX currency buckets not summing exactly to the GL total on instalment terms, and a missing no-op guard on the payment-term setter. While verifying the fixes with the full test suite, also found and fixed an unrelated, pre-existing, date-drift-triggered bug in the demo seed (`demo/flows.py`'s `bill()` helper never recorded the ADR 0033 supplier tax invoice reference) — confirmed via a `git worktree` diff against `main` that this predated PR #10. All 4 fixes committed individually and pushed immediately. **GitHub Actions CI could not run at all** on this push — `gh run view` showed a billing/spending-limit block on the repo owner's account, not a test failure — so the merge was done manually (`gh pr merge --admin`) on the strength of local verification (`pytest -q` exit 0, `lint-imports` 29/29, clean `makemigrations --check`) after explicit user sign-off to skip CI. Full detail: `reports/ChemgleeERP-2026-12-13-pr10-code-review-and-merge.md`.
 - **Known open issues (unresolved, found during this session, not yet fixed):**
   - Frontend login bug: clicking a demo-staff picker fills the login form correctly, but submitting with the prefilled credentials fails to route into the app. Backend login API and the Vite dev-proxy + CSRF flow both work correctly via direct `curl` replication, so the bug is suspected to be a live-browser-only runtime issue that needs a connected Chrome session to reproduce and diagnose — not yet done.
