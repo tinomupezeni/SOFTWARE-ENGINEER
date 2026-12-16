@@ -1,8 +1,9 @@
 # ChemgleeERP — Memory Index
 
-**Last updated:** 2026-12-15 (WP-A complete on `experimental`; WhatsApp bot gap closed — an admin can now link a
-WhatsApp number, demo-verified end to end; note below that this index is stale relative to `experimental`'s later
-ADR 0061/0062 recall work and ADR 0102-0115, found only during this session)
+**Last updated:** 2026-12-16 (WP-A complete; WhatsApp bot inbound gap closed (2026-12-15); WP-C outbound WhatsApp
+reminders audited and the one real gap (overdue follow-ups never phoned) closed (2026-12-16); note below that this
+index is stale relative to `experimental`'s later ADR 0061/0062 recall work and ADR 0102-0124, found only during
+this session)
 **Project repo:** `/home/shadowe/Projects/ChemgleeERP` (`github.com/winstonjthinker/ChemgleeERP`)
 **One-line what-it-is:** A clean-room Django modular-monolith + React/TypeScript ERP for a chemicals/detergent manufacturer replacing Odoo, with a single immutable general ledger, REA shadow reconciliation, and an independent accounting verification oracle.
 
@@ -12,6 +13,20 @@ ADR 0061/0062 recall work and ADR 0102-0115, found only during this session)
 ChemgleeERP replaces an Odoo 19 setup whose financial statements, provenance, payables/receivables, and analytics could not be trusted. Every operational module posts through one balanced, hash-chained `ledger` engine (`ledger.public.post_entry`), mirrored in a `rea` shadow ledger and checked by an independent double-entry oracle (`backend/verification/`) on both SQLite and PostgreSQL in CI.
 
 ## Current state
+- **2026-12-16 — WP-C WhatsApp outbound reminders:** audited the task's four named categories
+  (alerts, follow-ups, deadlines, daily digests) against the actual code. Three were already
+  fully wired from earlier concurrent work (ADR 0076 general critical-alert phone reminders,
+  `tender_deadline`'s own `phone_reminder` flag, and the daily-digest WhatsApp send in
+  `performance/services/reports.py`). The one real gap: `overdue_follow_up`'s `AlertRule`
+  default never set `phone_reminder=True`, so an overdue client follow-up never phoned the
+  owning salesperson even with a WhatsApp number linked. Fixed with a one-line default flip +
+  regression test (TDD: red then green). Commit `8181f3c` on `experimental`, rebased onto a
+  large batch of concurrent ADR 0116–0124 work (zero conflicts), pushed as `d882a27`. Full
+  detail: `reports/ChemgleeERP-2026-12-16-whatsapp-outbound-reminders-wp-c.md`; bug log:
+  `Backend_and_API/ChemgleeERP-2026-12-16-overdue-follow-up-never-phoned.md`. Deferred:
+  `overdue_receivables` also lacks `phone_reminder=True` but wasn't named in this task's scope;
+  already-provisioned `AlertRule` rows in a running environment won't pick up the new default
+  retroactively (needs an explicit `update_rule` call).
 - **⚠ This index is stale beyond PR #10.** `experimental` is ~217 commits ahead of the `main`/`experimental` state this
   file otherwise describes, including full recall tooling (ADR 0061 recall check + banner, ADR 0062 recall contact
   log + `notifications.recall_open` + BFF customer naming) that supersedes the "recall report... pending" framing
