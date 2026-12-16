@@ -15,6 +15,11 @@ later ADR 0061/0062 recall work and ADR 0102-0125, found only during this sessio
 ChemgleeERP replaces an Odoo 19 setup whose financial statements, provenance, payables/receivables, and analytics could not be trusted. Every operational module posts through one balanced, hash-chained `ledger` engine (`ledger.public.post_entry`), mirrored in a `rea` shadow ledger and checked by an independent double-entry oracle (`backend/verification/`) on both SQLite and PostgreSQL in CI.
 
 ## Current state
+- **2026-12-16 — WP-E credit balances/refunds: audited, already fully built.** Customer/vendor advances
+  (`apps.accounting.models.Advance`/`AdvanceApplication`, decision 0025), apply/refund service with idempotency
+  (ADR 0070/0071), foreign-currency handling with realised FX (ADR 0031), accurate aged AR/AP netting unapplied
+  advances, and a frontend `PartnerBalancesPage` with Apply/Refund modals, all pre-existing. 40/40 relevant tests
+  pass. No code changes made. Full detail: `reports/ChemgleeERP-2026-12-16-credit-balances-wp-e-audit.md`.
 - **2026-12-16 — WP-D roles admin UI: audited, already fully built.** `Role` is data-backed
   (`apps.identity.models.Role`), with full create/update/activate/deactivate service + API, idempotent default-role
   seeding synced on every `post_migrate`, and a frontend `RolesPage`/`RoleEditorModal` (capability catalogue by
