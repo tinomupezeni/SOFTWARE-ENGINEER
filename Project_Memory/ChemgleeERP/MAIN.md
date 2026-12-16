@@ -15,6 +15,11 @@ later ADR 0061/0062 recall work and ADR 0102-0125, found only during this sessio
 ChemgleeERP replaces an Odoo 19 setup whose financial statements, provenance, payables/receivables, and analytics could not be trusted. Every operational module posts through one balanced, hash-chained `ledger` engine (`ledger.public.post_entry`), mirrored in a `rea` shadow ledger and checked by an independent double-entry oracle (`backend/verification/`) on both SQLite and PostgreSQL in CI.
 
 ## Current state
+- **2026-12-16 — WP-D roles admin UI: audited, already fully built.** `Role` is data-backed
+  (`apps.identity.models.Role`), with full create/update/activate/deactivate service + API, idempotent default-role
+  seeding synced on every `post_migrate`, and a frontend `RolesPage`/`RoleEditorModal` (capability catalogue by
+  module, live segregation-of-duties warnings) plus user role assignment on `UsersPage`. 25/25 identity role tests
+  pass. No code changes made. Full detail: `reports/ChemgleeERP-2026-12-16-roles-admin-ui-wp-d-audit.md`.
 - **2026-12-16 — experimental merged into main; branch workflow changed:** `experimental` (292 commits ahead) was
   merged into `main` via PR #12 so `main` reflects current reality. Going forward, work happens on a personal
   `master` branch (rebased onto `main`, pushed to `origin/master`), landing on `main` via PR — never a direct push to
