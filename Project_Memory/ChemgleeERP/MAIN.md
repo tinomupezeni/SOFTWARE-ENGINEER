@@ -1,11 +1,10 @@
 # ChemgleeERP — Memory Index
 
-**Last updated:** 2026-12-16 (WP-A complete; WhatsApp bot inbound gap closed (2026-12-15); WP-C outbound WhatsApp
-reminders audited, overdue-follow-up phone gap closed (2026-12-16); WP-C critical-alerts/KPI task audited, the
-monthly statement pack built as the one gap (2026-12-16); **branch workflow changed 2026-12-16: work happens on a
-personal `master` branch (not `experimental`), landing via PR to `main` — see `CLAUDE.local.md` in the repo,
-gitignored, not shared with other devs**; note below that this index is stale relative to the old `experimental`'s
-later ADR 0061/0062 recall work and ADR 0102-0125, found only during this session)
+**Last updated:** 2026-12-16 (all 23 assigned ChemgleeERP ProjectFlow tasks now DONE, 12 independently re-verified
+by running their real test suites, not re-trusting an earlier spot-check; **branch workflow changed 2026-12-16:
+work happens on a personal `master` branch (not `experimental`), landing via PR to `main` — see `CLAUDE.local.md`
+in the repo, gitignored, not shared with other devs**; note below that this index is stale relative to the old
+`experimental`'s later ADR 0061/0062 recall work and ADR 0102-0125, found only during this session)
 **Project repo:** `/home/shadowe/Projects/ChemgleeERP` (`github.com/winstonjthinker/ChemgleeERP`)
 **One-line what-it-is:** A clean-room Django modular-monolith + React/TypeScript ERP for a chemicals/detergent manufacturer replacing Odoo, with a single immutable general ledger, REA shadow reconciliation, and an independent accounting verification oracle.
 
@@ -15,6 +14,11 @@ later ADR 0061/0062 recall work and ADR 0102-0125, found only during this sessio
 ChemgleeERP replaces an Odoo 19 setup whose financial statements, provenance, payables/receivables, and analytics could not be trusted. Every operational module posts through one balanced, hash-chained `ledger` engine (`ledger.public.post_entry`), mirrored in a `rea` shadow ledger and checked by an independent double-entry oracle (`backend/verification/`) on both SQLite and PostgreSQL in CI.
 
 ## Current state
+- **2026-12-16 — All 23 assigned ChemgleeERP ProjectFlow tasks now DONE.** The 12 items the spot-check fork
+  claimed were already built were independently re-verified (not trusted on the fork's word): backend venv
+  activated, each item's real pytest module run and required to pass green, Stripe gateway and payroll-hook wiring
+  read to confirm they're real integrations, not stubs. All 12 held up with no regressions. Full detail:
+  `reports/ChemgleeERP-2026-12-16-final-backlog-verification.md`. No code changes in this pass — verification only.
 - **2026-12-16 — Backlog-wide spot-check (13 items) + POS PWA built.** A fork audited 13 remaining backlog items;
   12 were already fully built (detergent demo catalogue, goods-receipt lot/expiry capture, Odoo partner importer,
   multi-currency realised/unrealised FX, tender tracking + templates + email, sales commissions, AI insights, CRM
