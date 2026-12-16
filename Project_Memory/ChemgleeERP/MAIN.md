@@ -1,9 +1,11 @@
 # ChemgleeERP — Memory Index
 
 **Last updated:** 2026-12-16 (WP-A complete; WhatsApp bot inbound gap closed (2026-12-15); WP-C outbound WhatsApp
-reminders audited and the one real gap (overdue follow-ups never phoned) closed (2026-12-16); note below that this
-index is stale relative to `experimental`'s later ADR 0061/0062 recall work and ADR 0102-0124, found only during
-this session)
+reminders audited, overdue-follow-up phone gap closed (2026-12-16); WP-C critical-alerts/KPI task audited, the
+monthly statement pack built as the one gap (2026-12-16); **branch workflow changed 2026-12-16: work happens on a
+personal `master` branch (not `experimental`), landing via PR to `main` — see `CLAUDE.local.md` in the repo,
+gitignored, not shared with other devs**; note below that this index is stale relative to the old `experimental`'s
+later ADR 0061/0062 recall work and ADR 0102-0125, found only during this session)
 **Project repo:** `/home/shadowe/Projects/ChemgleeERP` (`github.com/winstonjthinker/ChemgleeERP`)
 **One-line what-it-is:** A clean-room Django modular-monolith + React/TypeScript ERP for a chemicals/detergent manufacturer replacing Odoo, with a single immutable general ledger, REA shadow reconciliation, and an independent accounting verification oracle.
 
@@ -13,6 +15,22 @@ this session)
 ChemgleeERP replaces an Odoo 19 setup whose financial statements, provenance, payables/receivables, and analytics could not be trusted. Every operational module posts through one balanced, hash-chained `ledger` engine (`ledger.public.post_entry`), mirrored in a `rea` shadow ledger and checked by an independent double-entry oracle (`backend/verification/`) on both SQLite and PostgreSQL in CI.
 
 ## Current state
+- **2026-12-16 — experimental merged into main; branch workflow changed:** `experimental` (292 commits ahead) was
+  merged into `main` via PR #12 so `main` reflects current reality. Going forward, work happens on a personal
+  `master` branch (rebased onto `main`, pushed to `origin/master`), landing on `main` via PR — never a direct push to
+  `experimental` or `main`. This override lives in the repo's gitignored `CLAUDE.local.md` (not the shared
+  `CLAUDE.md`, left untouched so other devs/agents are unaffected).
+- **2026-12-16 — WP-C critical alerts engine & KPIs:** audited the task's six named pieces (in-app pop-ups, mobile
+  reminders, alerts for expiring stock/low stock/overdue follow-ups/tender deadlines/overdue invoices, executive
+  KPIs, monthly statement pack). Five already existed (`AlertBell.tsx` pop-ups, ADR 0076 phone reminders, all five
+  alert rules in `DEFAULT_RULES`, the exec dashboard's KPI set in `bff/composers/dashboard.py`). Built the one gap —
+  a monthly statement pack (balance sheet, P&L, aged receivables/payables, emailed monthly) — by copying the daily
+  activity report's config/idempotency/management-command shape into `apps.reporting`. Also fixed an unrelated
+  float-money guardrail failure found while verifying (`apps/purchasing/selectors/analytics.py`, from concurrent
+  ADR 0124 work). Commits `aca39b1` (float fix), `a7e69d1` (feature) on `master`; PR #13 (`master` → `main`) open,
+  not yet merged. Full detail: `reports/ChemgleeERP-2026-12-16-monthly-statement-pack-wp-c.md`; bug logs:
+  `Backend_and_API/ChemgleeERP-2026-12-16-purchasing-analytics-float-money.md` and the overdue-follow-up entry below.
+  Deferred: no frontend settings screen for the pack's recipients (same gap as the daily report).
 - **2026-12-16 — WP-C WhatsApp outbound reminders:** audited the task's four named categories
   (alerts, follow-ups, deadlines, daily digests) against the actual code. Three were already
   fully wired from earlier concurrent work (ADR 0076 general critical-alert phone reminders,
