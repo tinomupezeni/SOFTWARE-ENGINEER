@@ -15,6 +15,16 @@ later ADR 0061/0062 recall work and ADR 0102-0125, found only during this sessio
 ChemgleeERP replaces an Odoo 19 setup whose financial statements, provenance, payables/receivables, and analytics could not be trusted. Every operational module posts through one balanced, hash-chained `ledger` engine (`ledger.public.post_entry`), mirrored in a `rea` shadow ledger and checked by an independent double-entry oracle (`backend/verification/`) on both SQLite and PostgreSQL in CI.
 
 ## Current state
+- **2026-12-16 — Backlog-wide spot-check (13 items) + POS PWA built.** A fork audited 13 remaining backlog items;
+  12 were already fully built (detergent demo catalogue, goods-receipt lot/expiry capture, Odoo partner importer,
+  multi-currency realised/unrealised FX, tender tracking + templates + email, sales commissions, AI insights, CRM
+  loss reasons/Google Calendar/email campaigns, an e-commerce storefront with Stripe Payment Element, performance
+  reviews, fleet/cleaning logs). The one real gap — POS installability — was built: `vite-plugin-pwa`, an
+  app-shell-only service worker (API/BFF traffic explicitly excluded from the navigate fallback, so an installed
+  POS never shows stale stock/prices offline), and a generated icon set. `pos_session_open`'s phone reminder and
+  FEFO lot picking were already in place. Commit `3e966d6` on `master`, included in open PR #13. Full detail:
+  `reports/ChemgleeERP-2026-12-16-pos-pwa-installability.md`. Deferred: icons are an upscaled placeholder from the
+  existing low-res brand mark; no custom install-prompt UI.
 - **2026-12-16 — WP-E credit balances/refunds: audited, already fully built.** Customer/vendor advances
   (`apps.accounting.models.Advance`/`AdvanceApplication`, decision 0025), apply/refund service with idempotency
   (ADR 0070/0071), foreign-currency handling with realised FX (ADR 0031), accurate aged AR/AP netting unapplied
