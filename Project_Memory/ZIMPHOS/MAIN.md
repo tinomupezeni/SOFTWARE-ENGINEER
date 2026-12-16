@@ -1,6 +1,6 @@
 # ZIMPHOS — Memory Index
 
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-16
 **Project repo:** /home/shadowe/Projects/Zimphos (GitHub: winstonjthinker/Zimphos)
 **One-line what-it-is:** Consignment stock visibility and reconciliation system for ZimPhos — lets ZimPhos independently verify what its distributors report (stock, counts, payments) rather than trusting the distributor's own figures.
 
@@ -164,6 +164,15 @@ built installable/offline-first (PWA, IndexedDB outbox).
   and posted the review on PR #17. Only remaining item before merge is the
   merge-order decision for forward references to `experimental`-only
   `vision/` files.
+- **PR #18 (Frontend UI/UX phases 1–5, ownership-at-handover, one app per
+  audience, open as of 2026-12-16):** reviewed against Guide 24
+  (`reports/ZIMPHOS-2026-12-16-code-review-pr18.md`). Fixed 2 bugs directly
+  on `experimental` (`c0b5f50`: log-space `signTest()` preventing float64
+  overflow at `n >= 1024`, and `LocationCheck.tsx:27` null-accuracy guard),
+  verified full frontend suite + bundle budgets in `node:24-alpine`, and
+  posted blocking review comments on PR #18 for `StackCount` regression vs
+  PR #17 (`86740d7`) and unimplemented backend endpoints/role (`site`,
+  `/release-orders`, `/collection-authorisations`).
 
 ## Map
 - `architecture/` — frontend shell/screen structure, offline outbox design.
