@@ -154,25 +154,23 @@ built installable/offline-first (PWA, IndexedDB outbox).
   - PR #12 (driver pickup: `POST /dispatches/{id}/pickup`,
     `PickupRecord`, etc.) is contract-only, additive, no implementation
     yet — matches the pattern of #6/#7's backend-work-to-follow PRs.
-- **PR #17 (stacking patterns & whole-stack counts contract, open as of
-  2026-12-03):** reviewed against Guide 24 (`reports/ZIMPHOS-2026-12-03-code-review-pr17-stack-patterns.md`).
-  Fixed and pushed in `86740d7` (corrected the wrong `StackCount.front`
-  length invariant from `6e80af69`, added `minItems: 1`/`maxItems: 40`/
-  `maximum: 500` bounds and `pattern_id` `maxLength: 40`, regenerated
-  `schema.d.ts`, verified `typecheck`/`lint`/`contract.test.ts` locally —
-  see `Backend_and_API/ZIMPHOS-2026-12-03-pr17-wrong-front-length-invariant-and-stale-schema.md`)
-  and posted the review on PR #17. Only remaining item before merge is the
-  merge-order decision for forward references to `experimental`-only
-  `vision/` files.
+- **PR #17 (stacking patterns & whole-stack counts contract, CLOSED
+  2026-12-16 as superseded by PR #18):** reviewed against Guide 24
+  (`reports/ZIMPHOS-2026-12-03-code-review-pr17-stack-patterns.md`), fixed
+  in `86740d7`, and merged into `experimental` in `ddc962f` (with
+  `schema.d.ts` regenerated and verified) so the contract and its
+  referenced `vision/` & `memory-intelligence/` files land on `main`
+  together via PR #18.
 - **PR #18 (Frontend UI/UX phases 1–5, ownership-at-handover, one app per
   audience, open as of 2026-12-16):** reviewed against Guide 24
   (`reports/ZIMPHOS-2026-12-16-code-review-pr18.md`). Fixed 2 bugs directly
   on `experimental` (`c0b5f50`: log-space `signTest()` preventing float64
   overflow at `n >= 1024`, and `LocationCheck.tsx:27` null-accuracy guard),
-  verified full frontend suite + bundle budgets in `node:24-alpine`, and
-  posted blocking review comments on PR #18 for `StackCount` regression vs
-  PR #17 (`86740d7`) and unimplemented backend endpoints/role (`site`,
-  `/release-orders`, `/collection-authorisations`).
+  merged PR #17 (`contract/stack-patterns`) into `experimental` (`ddc962f`)
+  to resolve the `StackCount` regression blocker, verified full frontend
+  suite + bundle budgets in `node:24-alpine`, and posted review comments on
+  PR #18 (remaining blocker: backend alignment for `site` role,
+  `/release-orders`, and `/collection-authorisations`).
 
 ## Map
 - `architecture/` — frontend shell/screen structure, offline outbox design.
