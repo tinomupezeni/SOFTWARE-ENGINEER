@@ -1,6 +1,8 @@
 # ChemgleeERP — Memory Index
 
-**Last updated:** 2026-12-16 (all 23 assigned ChemgleeERP ProjectFlow tasks now DONE, 12 independently re-verified
+**Last updated:** 2026-12-17 (PRs #13 and #14 reviewed and merged — see Current state below)
+
+**Previously (2026-12-16):** all 23 assigned ChemgleeERP ProjectFlow tasks now DONE, 12 independently re-verified
 by running their real test suites, not re-trusting an earlier spot-check; **branch workflow changed 2026-12-16:
 work happens on a personal `master` branch (not `experimental`), landing via PR to `main` — see `CLAUDE.local.md`
 in the repo, gitignored, not shared with other devs**; note below that this index is stale relative to the old
@@ -14,6 +16,21 @@ in the repo, gitignored, not shared with other devs**; note below that this inde
 ChemgleeERP replaces an Odoo 19 setup whose financial statements, provenance, payables/receivables, and analytics could not be trusted. Every operational module posts through one balanced, hash-chained `ledger` engine (`ledger.public.post_entry`), mirrored in a `rea` shadow ledger and checked by an independent double-entry oracle (`backend/verification/`) on both SQLite and PostgreSQL in CI.
 
 ## Current state
+- **2026-12-17 — PR #13 and PR #14 reviewed and merged into `main`.** `/code-review medium` against both open
+  PRs found 3 "important" bugs in PR #13 (monthly statement pack): aged receivables/payables used today's
+  date instead of the pack's period end, `--if-due` never retried a failed email send (and reported success
+  anyway), and two new POST views checked capability after request validation instead of before. All three
+  fixed, verified (`apps/reporting` 55/55, `ruff`/`lint-imports` clean), commit `f469c32` on `master`. PR #14
+  (180+ files: SPC restarts, accounting workspace, sales tracking) had only two nits, no fixes needed. GitHub
+  Actions CI was blocked on both PRs by the same account-level billing failure as LEC Biotec earlier
+  2026-12-17 (not a code issue) — merged past it with explicit user approval, using local test runs in place
+  of CI. Merging #13 first created a conflict in `purchasing/selectors/analytics.py` against #14 (both
+  branches had independently touched `vendor_delivery`'s median-dedup); resolved by merging `origin/main`
+  into `experimental` locally, keeping `main`'s cleaner version, re-running `apps/purchasing` tests (99
+  passed), then completing #14's merge. Full detail: `reports/ChemgleeERP-2026-12-17-pr-review-and-merge.md`;
+  bug log: `Backend_and_API/ChemgleeERP-2026-12-17-monthly-statement-pack-date-auth-retry-bugs.md`. Deferred:
+  monitoring/alerting on failed statement-pack sends, a pre-existing concurrent-send race, two PR #14 nits
+  (concurrent-approval race in `catalogue.py`, loose route-prefix match in `useBack.ts`).
 - **2026-12-16 — All 23 assigned ChemgleeERP ProjectFlow tasks now DONE.** The 12 items the spot-check fork
   claimed were already built were independently re-verified (not trusted on the fork's word): backend venv
   activated, each item's real pytest module run and required to pass green, Stripe gateway and payroll-hook wiring
