@@ -1,6 +1,6 @@
 # ZIMPHOS — Memory Index
 
-**Last updated:** 2026-12-16
+**Last updated:** 2026-12-17 (PR #18 reviewed and merged into `main` — see Current state)
 **Project repo:** /home/shadowe/Projects/Zimphos (GitHub: winstonjthinker/Zimphos)
 **One-line what-it-is:** Consignment stock visibility and reconciliation system for ZimPhos — lets ZimPhos independently verify what its distributors report (stock, counts, payments) rather than trusting the distributor's own figures.
 
@@ -161,8 +161,21 @@ built installable/offline-first (PWA, IndexedDB outbox).
   `schema.d.ts` regenerated and verified) so the contract and its
   referenced `vision/` & `memory-intelligence/` files land on `main`
   together via PR #18.
+- **2026-12-17 — PR #18 merged into `main`.** A second review round (the PR's diff had grown too large for
+  `gh pr diff` — HTTP 406 past GitHub's 20,000-line API limit — so reviewed via local
+  `git diff origin/main...origin/experimental` instead) confirmed the prior round's 2 fixes
+  (`signTest()` overflow, `LocationCheck.tsx` null-accuracy guard) held, found no new correctness bugs across
+  the site app, ownership-at-handover logic, and the rewritten offline outbox (Dexie v3→v4 migration,
+  retry/give-up/`stopsRun` logic). The one open item from 2026-12-16 — **no backend support at all for
+  `/release-orders`, `/collection-authorisations`, or a `site` role** — was re-confirmed still fully
+  unaddressed (`git diff --stat -- backend` empty, no grep hits for either endpoint name anywhere in
+  `backend/`). User chose to merge the frontend now rather than block on backend work; **the new site app
+  (CollectorCheck, ReleaseForm, QR-code checking) is dead code in production until a backend PR implements
+  this contract** — not yet tracked as a ProjectFlow task as of this writing. GitHub Actions CI was blocked
+  by the same account-wide billing failure hitting other repos today; merged via `gh pr merge --admin` with
+  prior same-day precedent. Full detail: `reports/ZIMPHOS-2026-12-17-pr18-review-and-merge.md`.
 - **PR #18 (Frontend UI/UX phases 1–5, ownership-at-handover, one app per
-  audience, open as of 2026-12-16):** reviewed against Guide 24
+  audience, first review round, 2026-12-16):** reviewed against Guide 24
   (`reports/ZIMPHOS-2026-12-16-code-review-pr18.md`). Fixed 2 bugs directly
   on `experimental` (`c0b5f50`: log-space `signTest()` preventing float64
   overflow at `n >= 1024`, and `LocationCheck.tsx:27` null-accuracy guard),
