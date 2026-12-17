@@ -3,7 +3,7 @@
 **Date:** 2026-12-17
 **Project:** LEC Biotec (`lec-biotech-ascend`)
 **Type:** Feature implementation
-**Status:** Completed (branch verified green, not merged/pushed)
+**Status:** Completed (merged to `main` as PR #91 / `8f6beb7`)
 
 ## Summary
 
@@ -123,8 +123,11 @@ Frontend:
 
 ## Follow-ups / Deferred
 
-- Branch is not pushed and no PR is open — needs an explicit ask before
-  pushing/opening a PR per this project's merge-approval convention.
+- Pushed, opened as PR #91, and merged to `main` (`8f6beb7`) on the user's
+  explicit request. GitHub Actions CI could not run on this PR at all — see
+  `DevOps_and_Infrastructure/LEC-2026-12-17-github-actions-billing-blocked-ci.md`
+  for that separate finding; merge proceeded on local verify results with
+  explicit user approval.
 - Decide whether to seed a default `quotation-validity-days` SiteSetting in
   `seed_content.py`, or leave the 14-day code fallback as the permanent
   default.

@@ -1,7 +1,8 @@
 # LEC Biotec — Memory Index
 
-**Last updated:** 2026-12-17 (cart-to-PDF quotation feature built on branch
-`winston/LEC-126-cart-quotation-pdf`, fully verified, not merged/pushed)
+**Last updated:** 2026-12-17 (cart-to-PDF quotation feature merged to `main`
+as PR #91 / `8f6beb7`; GitHub Actions CI found blocked org-wide by a billing
+failure, merged past it on explicit user approval using local verify results)
 **Project repo:** `/home/shadowe/Projects/lec-biotech-ascend` (GitHub:
 `winstonjthinker/lec-biotech-ascend`)
 **One-line what-it-is:** A laboratory-supply e-commerce platform for LEC
@@ -460,13 +461,27 @@ gate), and the admin's palette is literally what's served to visitors
   `CartPage.tsx` only (not `CartDrawer.tsx` — page is the natural
   review-before-paying moment). `npm run verify` (298+11 tests, both builds,
   content/ui-text gates) and `npm run api:verify` (1167 tests, 96.11%
-  coverage) both green on branch `winston/LEC-126-cart-quotation-pdf`
-  (**local only, not pushed, no PR opened** — needs an explicit ask before
-  pushing per this project's merge convention). **Open decisions for next
+  coverage) both green. **Merged to `main` as PR #91 (`8f6beb7`), user
+  explicitly requested push + PR + merge.** **Open decisions for next
   session:** whether to seed a default `quotation-validity-days`
   `SiteSetting` in `seed_content.py` (currently falls back to an unseeded
   14-day code constant) and whether the drawer should also get the download
   action. See `reports/LEC-2026-12-17-cart-quotation-pdf.md`.
+- 2026-12-17 (same day, continued): while merging PR #91, found GitHub
+  Actions CI is **blocked account-wide by a GitHub billing failure** — every
+  job on every workflow run fails in ~2 seconds with "recent account
+  payments have failed or your spending limit needs to be increased," before
+  any real build/test step runs. Unrelated to `chemglee-vps` and to the
+  repo's own workflow files, which are fine. Local `npm run verify` /
+  `api:verify` were fully green for the same commit, so merged with the
+  user's explicit approval rather than waiting on a CI gate that cannot turn
+  green until billing is fixed. **Important for future sessions:** until the
+  user resolves GitHub billing, every PR on this account will show false-red
+  CI checks — don't read that as a real regression; check
+  `gh run view <run-id>` for the billing annotation before assuming the code
+  broke something, and ask before merging past it each time (this is not a
+  standing approval). See
+  `DevOps_and_Infrastructure/LEC-2026-12-17-github-actions-billing-blocked-ci.md`.
 
 ## Known gaps / don't trust this for
 
