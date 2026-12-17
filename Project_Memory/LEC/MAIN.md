@@ -1,6 +1,7 @@
 # LEC Biotec — Memory Index
 
-**Last updated:** 2026-12-04 (Plan 15 Storefront & Admin Overhaul — PRs #82–#89 merged to `main`, deployed `29e9d05` to production, live CMS/settings synced and verified, 11 QA tasks assigned in ProjectFlow)
+**Last updated:** 2026-12-17 (cart-to-PDF quotation feature built on branch
+`winston/LEC-126-cart-quotation-pdf`, fully verified, not merged/pushed)
 **Project repo:** `/home/shadowe/Projects/lec-biotech-ascend` (GitHub:
 `winstonjthinker/lec-biotech-ascend`)
 **One-line what-it-is:** A laboratory-supply e-commerce platform for LEC
@@ -441,6 +442,31 @@ gate), and the admin's palette is literally what's served to visitors
   using that permission on #69/#70/#71 above. **Important for future
   sessions:** this is a narrower exception, not a blanket license — still
   ask before merging anything not explicitly named in the current session.
+
+- 2026-12-17: Built "Add Quotation Generation from Cart" (ProjectFlow
+  `d8d26790`) — a signed-in customer can download a PDF quotation generated
+  from their live, priced cart (products, quantities, prices/totals, company
+  letterhead, a persistent quotation number, a validity period, and the
+  `/p/terms-and-conditions` CMS page's T&Cs). This is unrelated to, and does
+  not touch, the reverted ADR-021/022 `quote_requests` no-price lifecycle —
+  it's a document export on top of the live priced cart/checkout restored in
+  PR #82. New `apps/api/apps/quotations` Django app mirrors `apps.orders`'s
+  patterns (UUIDv7 PKs, selectors/services split, Postgres number sequence);
+  PDF rendered with `reportlab` (chosen over `weasyprint` — no CSS layout to
+  reproduce, no new system libs needed). Every generation call writes a new
+  immutable `Quotation`+`QuotationLine` snapshot (frozen prices/number,
+  re-rendered at current letterhead/terms on each download) rather than
+  mutating one record. Frontend: "Download quotation (PDF)" button added to
+  `CartPage.tsx` only (not `CartDrawer.tsx` — page is the natural
+  review-before-paying moment). `npm run verify` (298+11 tests, both builds,
+  content/ui-text gates) and `npm run api:verify` (1167 tests, 96.11%
+  coverage) both green on branch `winston/LEC-126-cart-quotation-pdf`
+  (**local only, not pushed, no PR opened** — needs an explicit ask before
+  pushing per this project's merge convention). **Open decisions for next
+  session:** whether to seed a default `quotation-validity-days`
+  `SiteSetting` in `seed_content.py` (currently falls back to an unseeded
+  14-day code constant) and whether the drawer should also get the download
+  action. See `reports/LEC-2026-12-17-cart-quotation-pdf.md`.
 
 ## Known gaps / don't trust this for
 
