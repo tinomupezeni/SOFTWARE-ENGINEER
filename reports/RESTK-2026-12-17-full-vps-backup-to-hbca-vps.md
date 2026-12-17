@@ -15,6 +15,28 @@ of sizes and checksums. This closes the coverage gap identified in
 (only 8 of 55 volumes had ever been backed up anywhere outside restk-vps
 itself, and that single snapshot was already stale and unscheduled).
 
+**Addendum (same day, user asked to verify "all, including images"):**
+re-checked for data outside Docker named volumes and found two further
+gaps, both now closed except one documented exception:
+1. **14 Docker container images built locally and never pushed to any
+   registry** (`docker image inspect --format '{{.RepoDigests}}'` empty for
+   each) — a real total-loss risk if restk-vps died, unlike the
+   `tinotenda762/*`-tagged images which already have an off-host copy on
+   Docker Hub. All 14 saved via `docker save | gzip` and copied to
+   `docker-images/` in the same backup folder.
+2. **Bind-mounted host directories outside any Docker volume**, found via
+   `docker inspect --format '{{range .Mounts}}...'` across every running
+   container: `/home/winstontino/core/` (Caddy + CrowdSec config, including
+   several historical `Caddyfile.backup*` snapshots), `.../apps/mlms/keys/`
+   (an RSA keypair, `private.pem`/`public.pem`), and
+   `.../apps/tese-marketplace/nginx/` (gateway config). All copied into the
+   relevant project folder under a new `configs/` subdirectory.
+3. **One remaining, explicitly unresolved gap:** `/data/coolify/` (Coolify's
+   actual managed-application data — backups, databases, SSH keys,
+   deployed-app configs) is root-owned on restk-vps and the operating user
+   (`winstontino`, no passwordless sudo) could not read it. **Not backed
+   up.** Needs root access on restk-vps to capture; see Follow-ups.
+
 ## Context / Trigger
 
 Following up on the user's 2026-12-17 request to verify restk-vps backup
@@ -98,28 +120,62 @@ Shipwright, Coolify, `tese`/`tese-marketplace`, `restk-hub`,
 ## Changes Made
 
 - New directory on hbca-vps:
-  `/sdb-disk/projects/restk-vps-full-backup-20261217/` — 931MB, 55 tarballs
-  across 15 project folders (`tese/`, `restk-hub/`, `restk-monitor/`,
-  `projectflow/`, `swiftpos/`, `maricho/`, `savens-blog/`, `savens-prod/`,
-  `swaposell/`, `crm/`, `mlms/`, `lakeisha/`, `coolify/`, `shipwright/`,
-  `core-infra/`, plus `misc/` for 2 unlabeled volumes) + `MANIFEST.txt`.
+  `/sdb-disk/projects/restk-vps-full-backup-20261217/` — **2.1GB total**
+  after the addendum, across:
+  - 55 volume tarballs in 15 project folders (`tese/`, `restk-hub/`,
+    `restk-monitor/`, `projectflow/`, `swiftpos/`, `maricho/`,
+    `savens-blog/`, `savens-prod/`, `swaposell/`, `crm/`, `mlms/`,
+    `lakeisha/`, `coolify/`, `shipwright/`, `core-infra/`, plus `misc/` for
+    2 unlabeled volumes) + `MANIFEST.txt`.
+  - `docker-images/` — 14 `docker save`d, gzip-compressed, local-only
+    images (~940MB): `maricho-backend` (3 tags), `maricho-frontend`
+    (2 tags), `project-command-center-restk-command-center`,
+    `projectflow-backend`, `projectflow-frontend`, `restk-hub-api`,
+    `swap-o-sell-admin`/`backend`/`frontend`, `swiftpos-hub-api`,
+    `swiftpos-website`.
+  - `core-infra/configs/core/` — Caddy + CrowdSec config (root-owned
+    CrowdSec hub/rule-cache files skipped, see Decisions & Findings).
+  - `mlms/configs/keys/` — `private.pem`/`public.pem`.
+  - `tese/configs/nginx/` — `Dockerfile`, `gateway.conf`, `nginx.conf`.
+  - `MANIFEST_ADDENDUM.txt` — sizes/checksums for the addendum files, plus
+    the list of root-owned CrowdSec files skipped and the explicit
+    `/data/coolify` gap note.
 - No code or configuration changes in any project repo.
 - Temporary copies on restk-vps (`/home/winstontino/_full_backup_20261217`)
-  and the local machine's scratch directory were deleted after verification.
+  and the local machine's scratch directories were deleted after each
+  verification pass (both the initial volume backup and the addendum).
 
 ## Verification
 
 - Per-volume SHA-256 checksums recorded at backup time and recomputed after
-  transfer to hbca-vps — all 55 matched.
-- `du -sh` on hbca-vps confirms 931MB landed; `df -h /sdb-disk` shows 725GB
+  transfer to hbca-vps — all 55 volume tarballs matched.
+- All 14 `docker-images/` tarball checksums independently recomputed on
+  hbca-vps after transfer and diffed against `MANIFEST_ADDENDUM.txt` —
+  all matched.
+- `du -sh` on hbca-vps confirms 2.1GB total; `df -h /sdb-disk` shows 724GB
   still free on the 1TB drive afterward — comfortable headroom.
 - `docker volume ls -q` tarball count (55) matches the manifest's row count
   and the number of `.tar.gz` files transferred (60 files including the 5
   per-volume directories' structure — i.e. one archive per volume, no
   volume skipped or duplicated).
+- Confirmed via `docker image inspect --format '{{.RepoDigests}}'` that the
+  14 saved images are genuinely local-only (empty digest list); every other
+  image on the host (`tinotenda762/*`, official base images like
+  `postgres`/`redis`/`nginx`) already has an off-host copy via its registry
+  and was deliberately not re-saved, to avoid ~10GB of redundant, easily
+  re-pullable image data.
 
 ## Follow-ups / Deferred
 
+- **`/data/coolify/` is not backed up.** It's root-owned on restk-vps and
+  the `winstontino` user has no passwordless sudo there. This is Coolify's
+  actual managed-application storage (backups, databases, SSH keys,
+  per-application configs it generates for everything it deploys) — the
+  `coolify-db`/`coolify-redis` *volumes* already captured are only
+  Coolify's own metadata store, not this. To close this gap: either get
+  root (or a sudo password) on restk-vps and re-run an equivalent
+  `tar`/`docker run`-based capture of `/data/coolify`, or use Coolify's own
+  export/backup feature from inside its UI if it has one.
 - **This is a one-time snapshot, already starting to age.** If ongoing
   coverage is wanted (not just a single reference copy), the next step is
   turning this same per-volume-tar approach into a scheduled job (cron or
