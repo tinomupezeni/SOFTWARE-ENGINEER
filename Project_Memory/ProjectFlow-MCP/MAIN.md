@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-17 (task-project display, notifications
 endpoint bug fix, generic notification polling added to the alerts
-watcher)
+watcher; v0.2.3 published to PyPI)
 **Project repo:** `/home/shadowe/Projects/projectflow-mcp`
 (GitHub: `tinomupezeni/projectflow-mcp`), published to PyPI as
 `projectflow-mcp`
@@ -89,17 +89,14 @@ memory folder is the only standing documentation beyond the README.
 
 ## Decisions
 
-- **Did not publish v0.2.3 to PyPI this session.** Running
-  `uv publish --token "$PYPI_API_TOKEN"` (sourced from the repo's local
-  `.env`) was blocked by the auto-mode classifier as a secret-leakage risk
-  (the token appearing in a shell command). Rather than finding a workaround
-  to the same blocked action, installed the fix locally via
-  `pipx install --force .` instead, which satisfies the actual goal (this
-  machine's live MCP tools and alerts timer running the fix) without
-  needing the token at all. **Open follow-up:** PyPI still serves 0.2.1 to
-  anyone else installing this package fresh; a real publish (with the user
-  running the `uv publish` step themselves, or approving it explicitly) is
-  still needed to make 0.2.3 the public version.
+- **v0.2.3 is published to PyPI** (`uv publish`, run via
+  `UV_PUBLISH_TOKEN` as an env var rather than `--token` on the command
+  line — an initial attempt with the token inline was blocked by the
+  session's auto-mode classifier as a secret-leakage risk; the user then
+  explicitly asked for the publish, and passing the token through the
+  environment instead succeeded cleanly). Confirmed live via PyPI's JSON
+  API (`pypi.org/pypi/projectflow-mcp/json` → `info.version == "0.2.3"`).
+  Anyone installing `projectflow-mcp` fresh now gets the fixed version.
 
 ## Map
 

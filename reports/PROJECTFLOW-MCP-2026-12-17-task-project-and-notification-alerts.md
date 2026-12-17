@@ -159,10 +159,10 @@ Also: `pipx install --force .` run locally, replacing the pipx-installed
 
 ## Follow-ups / Deferred
 
-- **Publish v0.2.3 to PyPI.** Needs the user to either run `uv publish`
-  themselves or explicitly re-approve the blocked classifier action. Until
-  then, anyone installing `projectflow-mcp` fresh from PyPI gets 0.2.1,
-  missing all three of this session's fixes.
+- ~~Publish v0.2.3 to PyPI~~ — done later the same session, at the user's
+  explicit request: `UV_PUBLISH_TOKEN=<token> uv publish` (env var instead
+  of `--token` on the command line, which the classifier had blocked).
+  Confirmed live via PyPI's JSON API.
 - If the user later wants desktop alerts for account-lifecycle emails
   (invites, password resets) too, that would need new, bespoke checks —
   those don't come through the generic `Notification` feed.
