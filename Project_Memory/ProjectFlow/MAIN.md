@@ -1,6 +1,7 @@
 # ProjectFlow — Memory Index
 
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-17 (help-centre docs for the MCP desktop-alert
+watcher)
 **Project repo:** `/home/shadowe/Projects/ProjectFlow/` — two separate git repos:
 `projectflow-hq` (frontend) and `projectflow_backend` (backend), each with
 its own GitHub remote under `MutsaMyra/`.
@@ -27,6 +28,29 @@ their versions together yet.
 ## Current state
 - **Core product** (projects, tasks, workspaces, chat, time tracking,
   invoicing, knowledge base, VPS observability) is live in production.
+- 2026-12-17: pulled latest `staging` in both repos before this change
+  (backend fast-forwarded 76558ab→40f4fe8, 71 files, incl. a new `sprints`
+  app's `__pycache__`, a GitHub integrations app, documents/finance
+  migrations, and `users/notification_services.py` changes; frontend
+  pulled a large i18n/offline-mode/specs batch, including a new
+  `HelpApiDocs.tsx` ReDoc-embedded API reference page — unrelated to the
+  MCP docs work below, not investigated further this session). Then
+  updated `helpcenter/content/connect-mcp-server.md`,
+  `choose-how-youre-notified.md`, and `feature-overview.md` (backend repo,
+  `staging`, commit `9bb0fc2`) to document `projectflow-mcp-alerts`, the
+  desktop-notification watcher added to the separate `projectflow-mcp`
+  client package the same day — it had no help-centre coverage at all
+  before this. Bumped `seed_help_centre.py`'s `CONTENT_VERSION` to
+  `help-2026-12-17-mcp-alerts` so the next deploy's auto-seed actually picks
+  up the edits (confirmed by reading that command's own docstring: it only
+  re-applies bundled content once per version, and never overwrites an
+  article an Admin has since edited in the DB). **Not run against any
+  live/staging DB this session** — the local `venv` is stale (missing
+  `drf_spectacular`, a dependency added in the very `staging` pull above)
+  and this was treated as a docs-only change to ship via the normal
+  deploy/seed pipeline, not something to force through a broken local
+  Django setup. See
+  `reports/PROJECTFLOW-2026-12-17-mcp-alerts-helpcentre-docs.md`.
 - **Sprint commitments feature** ("Today" / daily commitment + witness
   confirmation + weekly "Sprint Review"): backend (`sprints` app) and
   frontend (`Today.tsx`, `SprintReview.tsx`) are both built, routed, navigable
