@@ -1,8 +1,9 @@
 # LEC Biotec — Memory Index
 
 **Last updated:** 2026-12-17 (cart-to-PDF quotation feature merged to `main`
-as PR #91 / `8f6beb7`; GitHub Actions CI found blocked org-wide by a billing
-failure, merged past it on explicit user approval using local verify results)
+as PR #91 / `8f6beb7` and **deployed to production**; GitHub Actions CI
+found blocked org-wide by a billing failure, merged past it on explicit
+user approval using local verify results)
 **Project repo:** `/home/shadowe/Projects/lec-biotech-ascend` (GitHub:
 `winstonjthinker/lec-biotech-ascend`)
 **One-line what-it-is:** A laboratory-supply e-commerce platform for LEC
@@ -466,7 +467,13 @@ gate), and the admin's palette is literally what's served to visitors
   session:** whether to seed a default `quotation-validity-days`
   `SiteSetting` in `seed_content.py` (currently falls back to an unseeded
   14-day code constant) and whether the drawer should also get the download
-  action. See `reports/LEC-2026-12-17-cart-quotation-pdf.md`.
+  action. **Deployed to production** via `./deploy.sh` (`lec_api`,
+  `lec_worker`, `lec_beat`, `lec_biotech_ascend` all recreated and healthy;
+  `quotations.0001_initial`/`0002_quotation_number_sequence` confirmed
+  applied via `showmigrations` on the live DB; `lecbiotec.com` responds
+  200). VPS disk now at 83% used / 24G free on `/` (was 57%/60G free on
+  2026-12-04) — worth watching, no action taken this session beyond noting
+  it. See `reports/LEC-2026-12-17-cart-quotation-pdf.md`.
 - 2026-12-17 (same day, continued): while merging PR #91, found GitHub
   Actions CI is **blocked account-wide by a GitHub billing failure** — every
   job on every workflow run fails in ~2 seconds with "recent account
