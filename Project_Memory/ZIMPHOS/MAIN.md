@@ -171,7 +171,10 @@ built installable/offline-first (PWA, IndexedDB outbox).
   unaddressed (`git diff --stat -- backend` empty, no grep hits for either endpoint name anywhere in
   `backend/`). User chose to merge the frontend now rather than block on backend work; **the new site app
   (CollectorCheck, ReleaseForm, QR-code checking) is dead code in production until a backend PR implements
-  this contract** — not yet tracked as a ProjectFlow task as of this writing. GitHub Actions CI was blocked
+  this contract** — now tracked as a ProjectFlow task (new "Zimphos" project created under the RESTK SaaS
+  workspace, since no ProjectFlow project previously existed for this repo — "ZIM DASH" is a different,
+  unrelated FastAPI app; task: "Implement backend support for /release-orders,
+  /collection-authorisations, and the site role", HIGH priority). GitHub Actions CI was blocked
   by the same account-wide billing failure hitting other repos today; merged via `gh pr merge --admin` with
   prior same-day precedent. Full detail: `reports/ZIMPHOS-2026-12-17-pr18-review-and-merge.md`.
 - **PR #18 (Frontend UI/UX phases 1–5, ownership-at-handover, one app per
