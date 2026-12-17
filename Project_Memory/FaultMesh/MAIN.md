@@ -1,8 +1,8 @@
 # FaultMesh — Memory Index
 
 **Last updated:** 2026-12-17
-**Project repo:** /home/shadowe/Projects/FaultMesh (not a git repo yet — see
-Known gaps)
+**Project repo:** /home/shadowe/Projects/FaultMesh (git initialized this
+session, local only — no remote configured yet)
 **One-line what-it-is:** Self-hosted, multi-tenant error/trace/metric
 ingestion service with Python + JS/TS collector SDKs and an MCP server
 interface, so agents (and eventually humans via a dashboard) can query
@@ -48,10 +48,16 @@ decision on 2026-12-17.
   (`Research.md`) — all 10 planned tools implemented with audit logging.
 - **Dashboard**: minimal, explicitly flagged by its own README as using a
   temporary `?key=` query-param auth hack — not production-ready.
-- **Desktop/push notifications**: **does not exist**. FaultMesh is
-  currently 100% pull (an agent must call MCP tools to find out anything).
-  The user wants pop-up alerts like `projectflow-mcp-alerts` already does
-  for ProjectFlow tasks — this is a planned next piece, not yet started.
+- **Desktop/push notifications**: **built this session** —
+  `clients/desktop-alerts` (`faultmesh-alerts` CLI), deliberately mirroring
+  `projectflow_mcp.alerts`'s config/state/notify/systemd-timer pattern:
+  polls `GET /v1/issues` on a timer, fires `notify-send` for a brand-new
+  issue or a recurring one (event count increased since last poll). TDD,
+  13 passing tests on the diffing logic, no live FaultMesh/systemd needed
+  to run them. One installed instance watches one project (one API key);
+  multi-site monitoring means running it once per site with separate
+  config. The underlying MCP query interface (pull-based) still exists
+  unchanged alongside this new push path.
 - **Deployment**: local dev only (`docker compose up -d db`). No TLS,
   reverse proxy config, or real-site deployment exists yet. Docker compose
   has a hardcoded dev API key (`dev-key-1:test-project`) — fine for local
@@ -77,11 +83,15 @@ dashboard auth rework happens) — don't pre-create empty placeholders.
   dig through (nonexistent) git history to understand it.
 
 ## Known gaps / don't trust this for
-- **FaultMesh has no git repository at all** (`git status` → "not a git
-  repository"). This session made real code changes (JS SDK, CORS fix)
-  that are sitting as plain files with no version history or ability to
-  push/back up. Flagged to the user; not resolved as of this writing —
-  don't assume these changes are committed anywhere.
+- Git repo exists now (initialized this session, first commit `ea49481`)
+  but has **no remote** — it only lives on this machine. Nothing has been
+  pushed anywhere; don't assume a backup/remote copy exists.
+- Still missing (per the 2026-12-17 audit, unchanged by this session's
+  work): no Node-specific SDK integration (e.g. Express) beyond the
+  generic JS client + browser `window` hook; dashboard is still the
+  minimal/insecure `?key=` skeleton; no real deployment hardening (TLS,
+  reverse proxy, secrets management) for hbca.tech/tesc.zchpc.ac.zw or any
+  other real site.
 - First-ever Project_Memory entry for this repo — verify anything
   load-bearing against the actual code before trusting it blindly, same
   as any first-session memory file.
