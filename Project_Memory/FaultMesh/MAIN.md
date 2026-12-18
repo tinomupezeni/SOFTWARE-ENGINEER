@@ -1,6 +1,6 @@
 # FaultMesh — Memory Index
 
-**Last updated:** 2026-12-17
+**Last updated:** 2026-12-18
 **Project repo:** /home/shadowe/Projects/FaultMesh (git initialized this
 session, local only — no remote configured yet)
 **One-line what-it-is:** Self-hosted, multi-tenant error/trace/metric
@@ -46,8 +46,16 @@ decision on 2026-12-17.
   below.
 - **MCP server**: most complete piece relative to the original design doc
   (`Research.md`) — all 10 planned tools implemented with audit logging.
-- **Dashboard**: minimal, explicitly flagged by its own README as using a
-  temporary `?key=` query-param auth hack — not production-ready.
+- **Dashboard auth**: **hardened this session (2026-12-18)** — replaced
+  the `?key=<api-key>` query-param auth (which leaked the API key into
+  every access log line) with a signed httponly JWT session cookie set
+  via a one-time `/dashboard/login`. `src/faultmesh/dashboard_auth.py`.
+  Verified end-to-end against a real migrated Postgres instance, not just
+  unit tests (30/30 full suite green). `SECRET_KEY` must be overridden to
+  a real random value before any real deployment — the default is a known
+  dev placeholder, same convention as `dev-key-1`. The dashboard's
+  *features* (read-only issues list + detail/timeline pages) are still
+  the original minimal 3-page skeleton — only the auth mechanism changed.
 - **Desktop/push notifications**: **built this session** —
   `clients/desktop-alerts` (`faultmesh-alerts` CLI), deliberately mirroring
   `projectflow_mcp.alerts`'s config/state/notify/systemd-timer pattern:
@@ -86,12 +94,12 @@ dashboard auth rework happens) — don't pre-create empty placeholders.
 - Git repo exists now (initialized this session, first commit `ea49481`)
   but has **no remote** — it only lives on this machine. Nothing has been
   pushed anywhere; don't assume a backup/remote copy exists.
-- Still missing (per the 2026-12-17 audit, unchanged by this session's
-  work): no Node-specific SDK integration (e.g. Express) beyond the
-  generic JS client + browser `window` hook; dashboard is still the
-  minimal/insecure `?key=` skeleton; no real deployment hardening (TLS,
-  reverse proxy, secrets management) for hbca.tech/tesc.zchpc.ac.zw or any
-  other real site.
+- Still missing (per the 2026-12-17 audit): no Node-specific SDK
+  integration (e.g. Express) beyond the generic JS client + browser
+  `window` hook; no real deployment hardening (TLS, reverse proxy, secrets
+  management) for hbca.tech/tesc.zchpc.ac.zw or any other real site.
+  Dashboard auth is fixed (2026-12-18) but the dashboard's feature set is
+  still minimal (read-only issues/timeline only).
 - First-ever Project_Memory entry for this repo — verify anything
   load-bearing against the actual code before trusting it blindly, same
   as any first-session memory file.
