@@ -26,8 +26,38 @@ from its GitHub repo (not copy running images), but migrate real databases
   from `restk-vps`'s `/home/winstontino/core/docker-compose.yml` and brought
   up — confirmed healthy, no site blocks yet (Caddyfile currently only has
   the global/security/cors_handle snippets, no domains).
-- **Phase 1+ (per-stack migration) — NOT STARTED.** No app stack has been
-  migrated yet. Order not yet decided with the user.
+- **Liveness check (2026-12-18):** curled every domain in the Caddyfile.
+  Dead/unresolvable, confirmed with user to skip entirely (not
+  recreated on rest-vps): `lakeishacupcakery.co.zw` (+ www/admin/api) —
+  user confirmed Lakeisha Cakery is decommissioned; `tese.restksolutions.co.zw`,
+  `projectflow.restksolutions.com`, `sandtonumc.co.zw`,
+  `swaposell.restksolutions.co.zw` — DNS doesn't resolve at all, treated
+  as decommissioned domains (their apps, if live under another domain,
+  still get migrated under that live domain only).
+  Live and in scope to migrate: `monitor.restksolutions.co.zw`,
+  `tesemarket.com`/`www.`/`admin.`/`farmer.` (TESE Marketplace),
+  `probitasadmin.restksolutions.co.zw`/`probitas.restksolutions.co.zw` (MLMS),
+  `restkblog.restksolutions.co.zw` (Savens Blog) + `blogadmin.hbca.tech`
+  (Savens admin dashboard), `crm.restksolutions.co.zw` (CRM),
+  `projectflow.thuthuka.tech` (ProjectFlow),
+  `maricho.restk.tech`/`maricho.restksolutions.co.zw` (Maricho),
+  `swiftpos.restk.tech`/`swiftpos-api.restk.tech` (SwiftPOS).
+- **Lakeisha Cakery — SKIPPED (decommissioned).** Was briefly stood up on
+  rest-vps during this session (images pulled, DB dump/restored, Caddy
+  block added) before the user confirmed it's decommissioned; torn back
+  down (`docker compose down -v`, Caddy block removed) rather than left
+  running for a dead product. Also discovered, in passing: on restk-vps
+  itself this site is 502 — Caddy's block points at container names from
+  an unused `docker-compose.vps.yml` variant, while the actually-running
+  containers (`lakeisha-db-1` etc., from the plain `docker-compose.yml`)
+  are on an isolated network Caddy can't reach. Not fixed on restk-vps
+  since the product is being decommissioned anyway. Also note: the
+  `cakes-backend` image has `ALLOWED_HOSTS = ['localhost', '127.0.0.1']`
+  hardcoded with no source repo available to rebuild — the workaround
+  used was a Caddy `header_up Host localhost` rewrite; worth knowing if
+  any other `tinotenda762/*` image shares this pattern.
+- **Phase 1+ (remaining per-stack migration) — IN PROGRESS.** Migrating
+  sequentially through the "live and in scope" list above.
 - **DNS cutover — NOT STARTED.** Every domain currently resolves to
   `restk-vps` (159.198.42.231). Each domain's DNS record must be
   repointed to `rest-vps` (93.127.131.93) as its stack migrates — this is
