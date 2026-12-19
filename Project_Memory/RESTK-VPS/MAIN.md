@@ -120,8 +120,24 @@ from its GitHub repo (not copy running images), but migrate real databases
   the compose file rather than fixing the image, which is out of scope
   here). Caddy blocks added for `probitasadmin.restksolutions.co.zw` and
   `probitas.restksolutions.co.zw`.
+- **Savens Blog — MIGRATED 2026-12-19.** Another no-git-repo deploy dir
+  (`/home/winstontino/savens-blog/`); pulled the published
+  `tinotenda762/savens-*` images directly (same approach as MLMS/Lakeisha)
+  rather than hunting for source. This stack uses `core`'s
+  `shared-postgres`/`shared-redis` directly (not its own DB containers) —
+  created the `savens_blog` database + `savens` role there, dumped/restored
+  from restk-vps's `shared-postgres`. Hit a real gotcha: `pg_restore
+  --no-owner --clean` leaves restored objects owned by the restoring
+  role (`admin`), and `GRANT ALL ON DATABASE` does **not** retroactively
+  grant table-level privileges on existing tables — had to also run
+  `GRANT ALL ON ALL TABLES/SEQUENCES IN SCHEMA public TO savens` after
+  restore, or the Django app gets `permission denied for table
+  django_migrations` despite the dump itself being fine. Worth checking
+  for on every future `pg_restore --no-owner` onto a shared Postgres
+  instance in this migration, not just this one. Caddy blocks added for
+  `restkblog.restksolutions.co.zw` and `blogadmin.hbca.tech`.
 - **Phase 1+ (remaining per-stack migration) — IN PROGRESS.** Next up:
-  Savens Blog + admin, CRM, ProjectFlow, Maricho, SwiftPOS.
+  CRM, ProjectFlow, Maricho, SwiftPOS.
 - **DNS cutover — NOT STARTED.** Every domain currently resolves to
   `restk-vps` (159.198.42.231). Each domain's DNS record must be
   repointed to `rest-vps` (93.127.131.93) as its stack migrates — this is
