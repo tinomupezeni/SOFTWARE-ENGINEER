@@ -1,6 +1,6 @@
 # RESTK-VPS — Memory Index
 
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-19
 **Project repo:** n/a (infrastructure, not a single codebase)
 **One-line what-it-is:** Migration of all production stacks from the old
 `restk-vps` (159.198.42.231, Ubuntu 24.04) to a new VPS, `rest-vps`
@@ -56,8 +56,37 @@ from its GitHub repo (not copy running images), but migrate real databases
   hardcoded with no source repo available to rebuild — the workaround
   used was a Caddy `header_up Host localhost` rewrite; worth knowing if
   any other `tinotenda762/*` image shares this pattern.
-- **Phase 1+ (remaining per-stack migration) — IN PROGRESS.** Migrating
-  sequentially through the "live and in scope" list above.
+- **Sentinel Monitor — MIGRATED 2026-12-18.** Rebuilt
+  `tinomupezeni/project-command-center` from source on rest-vps (no DB —
+  reads the local Docker socket). Caddy block added for
+  `monitor.restksolutions.co.zw`. Found and logged a pre-existing bug
+  (missing `ssh2` dep crashes the alerting feature) — see
+  `DevOps_and_Infrastructure/RESTK-MONITOR-2026-12-18-missing-ssh2-dependency.md`.
+- **TESE Marketplace — MIGRATED 2026-12-19.** Source repo is
+  **`Rest-creator/TESE-MARKET---BFF-ARCHITECTURE`** (a different GitHub
+  account than `tinomupezeni` — the actual deploy checkout on restk-vps,
+  at `/home/winstontino/apps/tese-marketplace/`, has this as its git
+  remote; the `/home/winstontino/tese-marketplace/` directory with the
+  same name is a red herring — just deploy/monitoring configs, not a repo
+  checkout). The compose file actually in use is
+  `docker-compose.vps.yml` within that repo (not the `docker-compose.yml`
+  sitting in the unrelated `tese-marketplace` top-level dir, and not the
+  Traefik-based `docker-compose.yml` inside the repo itself, which is a
+  newer unused architecture). Built `store-api`, `customer-store`,
+  `admin-dashboard` images from source; `api-gateway` is plain
+  `nginx:alpine` driven by `nginx/gateway.conf` (checked into the repo).
+  DB: `tese-db-legacy` (`ankane/pgvector:v0.5.1`) actually holds 6
+  databases, not just the 2 named in `.env` — `tese_auth`, `tese_brain`,
+  `tese_chat`, `tese_db`, `tese_sourcing`, `tese_store` — all 6 dumped and
+  restored. Volumes (`tese-marketplace_tese_db_data`,
+  `_tese_redis_data`, `_tese_media`) are declared `external: true` in the
+  compose file — had to `docker volume create` them manually first.
+  Caddy blocks added for the live domains only: `tesemarket.com`/`www.`,
+  `admin.tesemarket.com`, `farmer.tesemarket.com` (skipped the dead
+  `tese.restksolutions.co.zw`, per user confirmation above).
+- **Phase 1+ (remaining per-stack migration) — IN PROGRESS.** Next up:
+  MLMS (probitas), Savens Blog + admin, CRM, ProjectFlow, Maricho,
+  SwiftPOS.
 - **DNS cutover — NOT STARTED.** Every domain currently resolves to
   `restk-vps` (159.198.42.231). Each domain's DNS record must be
   repointed to `rest-vps` (93.127.131.93) as its stack migrates — this is
