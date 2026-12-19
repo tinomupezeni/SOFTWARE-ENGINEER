@@ -154,14 +154,82 @@ from its GitHub repo (not copy running images), but migrate real databases
   succeeded moments after a timeout). Retried each failed step; all
   eventually succeeded. If this recurs in a future session, retry before
   assuming the host itself is down.
+- **Rebuild-from-source correction (2026-12-19):** user clarified
+  "migrate" specifically means rebuild images from source on rest-vps, not
+  transfer/pull already-built images — image transfer is what's slow and
+  what they want avoided. Retroactive check of already-migrated stacks:
+  TESE + Sentinel Monitor already were source rebuilds (no change needed).
+  ProjectFlow was corrected mid-session: initially images were
+  `docker save`/`load`'d from restk-vps (no findable source repo), then
+  the real source was found locally at
+  `/home/shadowe/Projects/ProjectFlow` (no git remote at all — it's a
+  local-only checkout) and both backend+frontend images were rebuilt from
+  it on rest-vps, overwriting the transferred ones. Savens Blog *does*
+  have a real rebuildable monorepo (`restk-solutions/savens-blog`, real
+  Dockerfiles for all 8 services) but the user explicitly chose to leave
+  it on the already-working pulled images rather than spend the extra
+  time redoing it — this is an intentional exception, not an oversight.
+  MLMS and CRM remain on published images for the reasons already
+  recorded above (diverged/absent source) — unaffected by this
+  correction.
+- **ProjectFlow — IN PROGRESS 2026-12-19.** Real config is the plain
+  `docker-compose.yml` at `/home/winstontino/apps/projectflow/` on
+  restk-vps (not a git repo); a `docker-compose.vps.yml` sitting next to
+  it is an unused red herring (different image names/container names,
+  doesn't match what the Caddyfile actually references — same pattern as
+  Lakeisha/TESE). Source was found locally at
+  `/home/shadowe/Projects/ProjectFlow` (`projectflow_backend` Django/
+  daphne app + `projectflow-hq` Vite/nginx frontend) — no GitHub remote,
+  local-only. Both images rebuilt from this source on rest-vps. `db`
+  (postgres:15, dedicated)/`redis` containers are up on rest-vps; the
+  `projectflow` database dump from restk-vps turned out to be much larger
+  than every other stack migrated so far (300MB+, took several hours over
+  the session's flaky SSH link) — restore not yet done as of this entry.
+  **Live incident during migration:** `projectflow.thuthuka.tech`'s DNS
+  had already flipped to rest-vps's IP independently of this migration's
+  pace (same was found true for `tesemarket.com`, already fully migrated
+  so harmless) — with no ProjectFlow containers serving there yet, this
+  was a real production outage (TLS handshake failures) until patched
+  with a temporary Caddy block reverse-proxying straight to the old
+  server's exposed ports (`159.198.42.231:9005`/`:9085`) as a stopgap.
+  That stopgap must be replaced with the real local containers once the
+  DB restore completes and parity is verified — don't forget to remove
+  it. Lesson: DNS here is not guaranteed to wait for manual cutover
+  signal — check `dig` for a stack's domains *before* assuming there's
+  time to finish the data migration.
+- **SwiftPOS — MIGRATED 2026-12-19.** Source checkout on restk-vps
+  (`/home/winstontino/projects/swiftpos/`) is not a git repo, but
+  `restk-solutions/SwiftPOS` on GitHub was found and diffed
+  byte-for-byte identical to the deployed `docker-compose.yml` /
+  `docker-compose.prod.yml` — a genuine rebuild-from-source case with no
+  caveats. Built `hub-api` (FastAPI) and `website` (Bun/Nitro SSR) from
+  source. DB (`swiftpos_hub`, dedicated Postgres) is tiny (~16KB dump) —
+  dumped/restored in seconds, no gotchas. Found and logged a pre-existing,
+  non-blocking bug: `swiftpos-website`'s own Docker healthcheck
+  permanently fails (`wget` to its own `localhost:80` gets connection
+  refused) even though the site works perfectly for real traffic through
+  Caddy — reproduced identically on both old and new hosts, so it's not
+  something this migration caused. See
+  `DevOps_and_Infrastructure/SWIFTPOS-2026-12-19-website-healthcheck-false-unhealthy.md`.
+  Caddy blocks added for `swiftpos.restk.tech`/`swiftpos-api.restk.tech`
+  — DNS for both had *also* already flipped to rest-vps before this
+  migration finished (same pattern as ProjectFlow/TESE), so this one
+  landed just in time rather than causing an outage.
 - **Phase 1+ (remaining per-stack migration) — IN PROGRESS.** Next up:
-  ProjectFlow, Maricho, SwiftPOS.
-- **DNS cutover — NOT STARTED.** Every domain currently resolves to
-  `restk-vps` (159.198.42.231). Each domain's DNS record must be
-  repointed to `rest-vps` (93.127.131.93) as its stack migrates — this is
-  an external action (at whatever registrar/DNS provider is in use), not
-  something done from this session alone; flag it per-domain when that
-  stack is ready to cut over.
+  finish ProjectFlow (DB restore + swap stopgap Caddy block for real
+  containers), then Maricho.
+- **DNS cutover — further along than assumed.** Originally recorded as
+  "every domain still resolves to restk-vps" — that's now known to be
+  false for at least `tesemarket.com`, `projectflow.thuthuka.tech`,
+  `swiftpos.restk.tech`, `swiftpos-api.restk.tech`, which have already
+  flipped to rest-vps (93.127.131.93) on their own, independent of this
+  migration's per-stack pace (cause not identified — possibly a low TTL
+  at whatever registrar/DNS provider is in use, propagating some earlier
+  change automatically). **Re-check `dig` for a stack's domains before
+  assuming there's time to finish its data migration** — ProjectFlow was
+  caught mid-flip and briefly caused a real outage. Domains not yet
+  checked/migrated should be assumed capable of flipping at any time now,
+  not treated as safely pinned to restk-vps until manually cut over.
 - **Decommission of restk-vps — NOT STARTED.** Only happens after every
   stack has migrated and DNS has cut over and been verified stable.
 
