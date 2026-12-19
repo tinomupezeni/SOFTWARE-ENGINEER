@@ -136,8 +136,26 @@ from its GitHub repo (not copy running images), but migrate real databases
   for on every future `pg_restore --no-owner` onto a shared Postgres
   instance in this migration, not just this one. Caddy blocks added for
   `restkblog.restksolutions.co.zw` and `blogadmin.hbca.tech`.
+- **CRM — MIGRATED 2026-12-19.** Another no-git-repo deploy dir; its
+  `backend`/`frontend`/`nginx` subdirectories (which the compose file's
+  `build:` blocks reference) are now **empty** on restk-vps — source was
+  cleaned up after images were built/pushed at some point. Stripped the
+  `build:` blocks from the compose file (forces image-pull-only) and
+  pulled the same published `tinotenda762/crm-*` images. Migrated
+  `crm_db` (dedicated Postgres, not shared) via dump/restore + the same
+  `GRANT ALL ON ALL TABLES/SEQUENCES` fix as Savens. `db-backup`
+  (`prodrigestivill/postgres-backup-local`) just starts fresh on
+  rest-vps — its own local backup history from restk-vps was not carried
+  over (not considered necessary; the source-of-truth data was migrated
+  via dump/restore, this container only produces daily snapshots going
+  forward). Caddy block added for `crm.restksolutions.co.zw`.
+- **Network flakiness note (2026-12-19):** SSH/SCP to rest-vps started
+  intermittently timing out mid-session (not a host problem — `uptime`
+  succeeded moments after a timeout). Retried each failed step; all
+  eventually succeeded. If this recurs in a future session, retry before
+  assuming the host itself is down.
 - **Phase 1+ (remaining per-stack migration) — IN PROGRESS.** Next up:
-  CRM, ProjectFlow, Maricho, SwiftPOS.
+  ProjectFlow, Maricho, SwiftPOS.
 - **DNS cutover — NOT STARTED.** Every domain currently resolves to
   `restk-vps` (159.198.42.231). Each domain's DNS record must be
   repointed to `rest-vps` (93.127.131.93) as its stack migrates — this is
