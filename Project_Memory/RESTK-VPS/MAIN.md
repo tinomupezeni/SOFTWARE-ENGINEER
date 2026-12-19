@@ -84,9 +84,44 @@ from its GitHub repo (not copy running images), but migrate real databases
   Caddy blocks added for the live domains only: `tesemarket.com`/`www.`,
   `admin.tesemarket.com`, `farmer.tesemarket.com` (skipped the dead
   `tese.restksolutions.co.zw`, per user confirmation above).
+- **Host-level finding (2026-12-19): rest-vps defaulted to the newer
+  containerd-snapshotter storage driver** (`docker info` showed
+  `Storage Driver: overlayfs`) while `restk-vps` uses classic `overlay2`.
+  Switched rest-vps to match (`/etc/docker/daemon.json`:
+  `{"features": {"containerd-snapshotter": false}}`, then
+  `systemctl restart docker`) for consistency with the old host. **This
+  wipes the entire local image/container store** (volumes/networks
+  survive) — had to redo everything already running at that point
+  (core, monitor, TESE) by re-pulling/re-building images and
+  recreating containers; their data volumes were untouched. If
+  continuing this migration in a fresh session, verify this setting
+  is still in place before assuming a fresh `docker pull`/`build` will
+  behave like a prior session's.
+- **MLMS (Probitas) — MIGRATED 2026-12-19.** Source checkout on
+  restk-vps (`/home/winstontino/apps/mlms/`) is **not** a git repo — the
+  actual monorepo is `restk-solutions/ProbitasCo` on GitHub, but its own
+  `docs/deploy/RUNBOOK.md` describes a *different*, never-executed
+  blue/green CI deployment targeting a different VPS (`hbca-vps`) with
+  domains `probitas.restk.tech`, and its `frontend/field` directory is
+  still an empty stub — meaning the repo's current state doesn't
+  reliably reflect what's actually live. Rather than rebuild from a
+  possibly-diverged source and risk a silent behavior change, **pulled
+  the same published `tinotenda762/mlms-*` images already running** (same
+  approach as the decommissioned Lakeisha attempt) and migrated real
+  data: dumped+restored `admin_db` and `agent_db` (Postgres), and
+  transferred the exact `minio/minio:RELEASE.2023-08-23T10-07-06Z` image
+  via `docker save`/`load` over SSH since that tag no longer exists on
+  the public registry. Copied the JWT keypair (`keys/private.pem`,
+  `public.pem`) across — not in git, would otherwise invalidate every
+  existing session token. Found and worked around a real bug — see
+  `DevOps_and_Infrastructure/MLMS-2026-12-19-entrypoint-missing-exec-bit.md`
+  (the backend images' baked-in `entrypoint.sh` lacks the executable
+  bit; worked around via `entrypoint: ["bash", "/app/entrypoint.sh"]` in
+  the compose file rather than fixing the image, which is out of scope
+  here). Caddy blocks added for `probitasadmin.restksolutions.co.zw` and
+  `probitas.restksolutions.co.zw`.
 - **Phase 1+ (remaining per-stack migration) — IN PROGRESS.** Next up:
-  MLMS (probitas), Savens Blog + admin, CRM, ProjectFlow, Maricho,
-  SwiftPOS.
+  Savens Blog + admin, CRM, ProjectFlow, Maricho, SwiftPOS.
 - **DNS cutover — NOT STARTED.** Every domain currently resolves to
   `restk-vps` (159.198.42.231). Each domain's DNS record must be
   repointed to `rest-vps` (93.127.131.93) as its stack migrates — this is
