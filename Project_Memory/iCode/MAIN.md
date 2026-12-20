@@ -1,7 +1,7 @@
 # iCode — Memory Index
 
 **Last updated:** 2026-12-20
-**Project repo:** /home/shadowe/Projects/iCode (not yet a git repo — pre-code research/design phase)
+**Project repo:** /home/shadowe/Projects/iCode (git repo, Rust/cargo project `icode`)
 **One-line what-it-is:** An IDE built natively for coding agents (not humans first), replacing contract-less diffs/LSP/git with a contract-driven, proof-obligation-checked core, inspired by Anthropic's Rattle (anthropics/rattle) methodology.
 
 Read this file first, every session, before touching the codebase. It
@@ -24,11 +24,35 @@ preserved before trusting output) to agent *edits* rather than to compiled
 code — see [[contract-driven-architecture]].
 
 ## Current state
-Pre-code. Research and architecture decided; no implementation started.
-See `decisions/contract-driven-architecture.md` for the core architecture
-decision and `architecture/phased-build-plan.md` for the build sequence.
-Language/stack choice (Rust core + JSON-RPC compatibility shim) is decided,
-not yet validated against a prototype.
+**Phase 0 (edit-IR + contract engine) scaffolded and working.** Cargo
+binary crate `icode` with:
+- `src/ir.rs` — `EditOp` enum (`replace_node`, `write_file`,
+  `rename_symbol`).
+- `src/contract.rs` — `Contract` trait + `syntax_valid` (new content must
+  parse as valid Rust) and `signature_unchanged` (no fn signature present
+  before an edit may disappear after it) contracts.
+- `src/engine.rs` — `check` (dry run) and `apply` (writes to disk only if
+  every contract discharges; a rejected op leaves the file untouched,
+  verified by hash comparison).
+- `src/main.rs` — `icode check <op.json>` / `icode apply <op.json>` CLI.
+- `examples/` — a working demo: `op_ok.json` (benign body edit, commits)
+  and `op_signature_break.json` (arity-breaking edit, rejected) against
+  `examples/target.rs`.
+
+Phase 0's exit criterion ("catch a signature-breaking edit a flat diff
+tool would miss or silently apply") is met and demonstrated in README.md.
+Rust/stack choice from `decisions/rust-core-language-choice.md` held up
+fine for this phase — no blockers hit yet.
+
+**Not yet done, still Phase 0 gaps:** `imports_resolve`-style contract
+was scoped out as too complex for the spike (see TODO note in
+`decisions/contract-driven-architecture.md` history); contracts are
+Rust-only (no other language support); no `RenameSymbol`/`WriteFile`
+contract coverage beyond syntax_valid; no test suite yet, only the manual
+`examples/` demo.
+
+**Next:** Phase 1 (tiered code intelligence: tree-sitter + warm LSP
+sidecar with freshness contracts) per `architecture/phased-build-plan.md`.
 
 ## Map
 - `architecture/` — system architecture (layered design, language/stack
