@@ -1,6 +1,6 @@
 # iCode — Memory Index
 
-**Last updated:** 2026-12-20
+**Last updated:** 2026-12-20 (ACP speaking added)
 **Project repo:** /home/shadowe/Projects/iCode (git repo, Rust/cargo project `icode`)
 **One-line what-it-is:** An IDE built natively for coding agents (not humans first), replacing contract-less diffs/LSP/git with a contract-driven, proof-obligation-checked core, inspired by Anthropic's Rattle (anthropics/rattle) methodology.
 
@@ -158,8 +158,7 @@ central "every currently-active task's manifest" registry yet, so an
 empty blast radius means "no *given* manifest overlaps," not "provably
 no risk." Wiring this to a real task registry is deferred.
 
-**Phase 5 (partial) — DAP bridge scaffolded and working; ACP/MCP not
-started.** `src/dap.rs`:
+**Phase 5 (partial) — DAP bridge scaffolded and working.** `src/dap.rs`:
 - `DapSession`: DAP client over a child process's stdio using real
   `Content-Length` framing (same wire format as LSP), with a state
   machine (`Initialized → Launched → Stopped ⇄ Running → Terminated`)
@@ -187,7 +186,7 @@ started.** `src/dap.rs`:
   `wait_for_event` check the stash first. Worth remembering if this
   pattern (request-then-wait-for-related-event) recurs elsewhere.
 
-**MCP speaking built (ACP still not started).** `src/mcp.rs`:
+**MCP speaking built.** `src/mcp.rs`:
 - MCP server over stdio — newline-delimited JSON-RPC 2.0 (MCP's own
   stdio transport framing; **not** the Content-Length framing DAP/LSP
   use in `src/dap.rs` — don't conflate the two when touching either).
@@ -208,12 +207,46 @@ started.** `src/dap.rs`:
   exist, `mcp-serve` was an unrecognized subcommand — before any
   implementation was written.
 
+**ACP speaking built (minimal).** `src/acp.rs`:
+- An ACP (Agent Client Protocol, agentclientprotocol.com) agent, the
+  complement to MCP: MCP exposes iCode's engine *as tools a harness
+  calls*; ACP lets a client drive iCode *as the agent itself* in a
+  `session/new` → `session/prompt` conversation.
+- Implements `initialize`, `session/new`, `session/prompt`
+  (synchronous — checks a prompt's text content for a serialized
+  `EditOp` and evaluates it against contracts, folding the result into
+  one `end_turn` reply), `session/cancel` (acknowledged no-op).
+- Unlike `mcp::handle` (pure/stateless), ACP needs session state —
+  `session/prompt` against an unknown `sessionId` must error — so
+  `AcpState::handle(&mut self, ...)` holds a session table.
+- 5 unit tests on `AcpState::handle` + `tests/acp_stdio.rs` (real
+  stdio round trip: initialize → session/new → session/prompt against
+  a spawned `icode acp-serve`). 15 tests total now pass across the
+  whole suite (11 lib unit tests — ACP 5, MCP 6 — plus 2 DAP, 1 ACP
+  stdio, 1 MCP stdio integration test).
+- **Flagged, unverified assumption:** stdio wire framing is assumed
+  newline-delimited JSON-RPC (same as MCP's stdio transport). The ACP
+  spec pages read while building this (overview, initialization,
+  session-setup, prompt-turn) describe JSON-RPC message shapes but
+  never state stdio framing explicitly, and the file-system spec page
+  wasn't fetchable. **Do not treat this framing as spec-confirmed** —
+  verify against the schema page or a real ACP client before relying
+  on it.
+- **Built in one pass, not strict per-test red/green** — test file was
+  written complete first, confirmed to fail (module not wired into
+  `lib.rs`), then wired in and confirmed green in one step, looser than
+  MCP's tighter per-assertion TDD cycle. Noted so it isn't mistaken for
+  that same discipline.
+
 **Remaining Phase 5 work, stated plainly, not silently dropped:**
 - Swap in a real DAP adapter (lldb-dap/debugpy) — unverified; the
   bridge is only proven against the fake adapter so far.
 - Wire up the rest of the CLI surface as MCP tools (manifests, branch
   ops, merge) — only `icode_check`/`icode_review` exist as tools.
-- **ACP speaking — not started at all.** This increment was MCP only.
+- ACP: verify the framing assumption above against the real spec/a
+  real client; add `session/update` streaming (currently fully
+  synchronous); `fs/read_text_file`/`fs/write_text_file`;
+  `session/load`; authentication. None of this is built yet.
 
 **Next:** finish Phase 5 (above), then Phase 6 (UI, deliberately last)
 per `architecture/phased-build-plan.md`.
