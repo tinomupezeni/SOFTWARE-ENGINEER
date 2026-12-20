@@ -1,6 +1,6 @@
 # RESTK-VPS — Memory Index
 
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-20
 **Project repo:** n/a (infrastructure, not a single codebase)
 **One-line what-it-is:** Migration of all production stacks from the old
 `restk-vps` (159.198.42.231, Ubuntu 24.04) to a new VPS, `rest-vps`
@@ -185,18 +185,42 @@ from its GitHub repo (not copy running images), but migrate real databases
   `projectflow` database dump from restk-vps turned out to be much larger
   than every other stack migrated so far (300MB+, took several hours over
   the session's flaky SSH link) — restore not yet done as of this entry.
-  **Live incident during migration:** `projectflow.thuthuka.tech`'s DNS
-  had already flipped to rest-vps's IP independently of this migration's
-  pace (same was found true for `tesemarket.com`, already fully migrated
-  so harmless) — with no ProjectFlow containers serving there yet, this
-  was a real production outage (TLS handshake failures) until patched
-  with a temporary Caddy block reverse-proxying straight to the old
-  server's exposed ports (`159.198.42.231:9005`/`:9085`) as a stopgap.
-  That stopgap must be replaced with the real local containers once the
-  DB restore completes and parity is verified — don't forget to remove
-  it. Lesson: DNS here is not guaranteed to wait for manual cutover
+  **Live incident during migration (resolved):** `projectflow.thuthuka.tech`'s
+  DNS had already flipped to rest-vps's IP independently of this
+  migration's pace (same was found true for `tesemarket.com`, already
+  fully migrated so harmless) — with no ProjectFlow containers serving
+  there yet, this was a real production outage (TLS handshake failures)
+  until patched with a temporary Caddy block reverse-proxying straight to
+  the old server's exposed ports (`159.198.42.231:9005`/`:9085`) as a
+  stopgap. Lesson: DNS here is not guaranteed to wait for manual cutover
   signal — check `dig` for a stack's domains *before* assuming there's
   time to finish the data migration.
+- **ProjectFlow — MIGRATED 2026-12-20.** Completed: the ~555MB
+  `projectflow` database (far larger than every other stack this
+  session) was dumped, transferred, and restored intact (checksum
+  `27d838ae...` verified at every hop) and `backend`/`scheduler`/
+  `frontend` are up with "No migrations to apply" confirming schema
+  match. Verified via the live MCP connection itself (same notification
+  list before/after). The temporary stopgap Caddy block was swapped for
+  the real `projectflow-backend-1:8000`/`projectflow-frontend-1:8080`
+  containers and reloaded — no more proxying to the old server for this
+  domain. **Transfer-speed lesson:** the original live
+  `pg_dump | ssh ... > file` approach (streaming straight to a file over
+  an open SSH session) took several hours and was repeatedly killed by
+  this session's SSH flakiness/session restarts. Switched to dumping to
+  a local file on restk-vps first (`pg_dump -f /tmp/....dump`, finished
+  in under 2 minutes) then transferring the completed file as a plain
+  `scp` — much more resilient to a stalled/dead connection since the
+  file itself isn't lost if a copy attempt dies, only redone. For any
+  future large (100MB+) database on this migration, dump-to-local-file-
+  first should be the default, not live-pipe-to-remote.
+  **Also discovered:** a 3-day-old full-VPS raw-volume backup already
+  exists at `hbca-vps:/sdb-disk/projects/restk-vps-full-backup-20261217/`
+  (see `reports/RESTK-2026-12-17-full-vps-backup-to-hbca-vps.md`) — not
+  used here since the live dump/restore succeeded with current data, but
+  worth knowing as a fallback for any future stack where the live
+  dump path keeps failing (accept the staleness trade-off explicitly if
+  it's ever used instead of a fresh dump).
 - **SwiftPOS — MIGRATED 2026-12-19.** Source checkout on restk-vps
   (`/home/winstontino/projects/swiftpos/`) is not a git repo, but
   `restk-solutions/SwiftPOS` on GitHub was found and diffed
@@ -215,9 +239,9 @@ from its GitHub repo (not copy running images), but migrate real databases
   — DNS for both had *also* already flipped to rest-vps before this
   migration finished (same pattern as ProjectFlow/TESE), so this one
   landed just in time rather than causing an outage.
-- **Phase 1+ (remaining per-stack migration) — IN PROGRESS.** Next up:
-  finish ProjectFlow (DB restore + swap stopgap Caddy block for real
-  containers), then Maricho.
+- **Phase 1+ (remaining per-stack migration) — IN PROGRESS.** 6 of 7 live
+  stacks done (Monitor, TESE, MLMS, Savens Blog, CRM, SwiftPOS,
+  ProjectFlow). Next up: Maricho — the last one.
 - **DNS cutover — further along than assumed.** Originally recorded as
   "every domain still resolves to restk-vps" — that's now known to be
   false for at least `tesemarket.com`, `projectflow.thuthuka.tech`,
