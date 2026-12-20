@@ -104,9 +104,38 @@ matches the trust-boundary note in
 `decisions/contract-driven-architecture.md` — the enforcement gap is
 tracked here, not silently assumed away.
 
-**Next:** Phase 3 (operation-logged VCS layer + non-interference merge
-proofs, reusing the Phase 0 contract engine) per
-`architecture/phased-build-plan.md`.
+**Phase 3 (operation-logged branches + contract-checked merge)
+scaffolded and working.** `src/vcs.rs`:
+- Append-only branch operation logs at `.icode/branches/<name>.json`
+  (gitignored — local state): `branch-append`, `branch-log`,
+  `branch-undo` (non-destructive — pops and prints the removed op,
+  doesn't rewrite the rest of the log).
+- `merge(branch_a, branch_b)` — **reports a verdict, never writes to
+  disk.** Groups both branches' ops by target file. A file touched by
+  only one branch is reported `disjoint` (explicitly unverified across
+  branches, not silently declared safe the way git's merge exit code
+  implies). A file touched by both: branch A's ops are replayed in
+  memory onto the file's current content, branch B's ops are replayed
+  onto that result, and the Phase 0 contracts
+  (`syntax_valid`/`signature_unchanged`) are re-checked against the
+  combined text.
+- Verified three outcomes: a true textual conflict (branch B's
+  `old_text` already consumed by branch A's edit → `conflict`); a clean
+  same-file merge where both branches touch different regions and the
+  combined result still passes both contracts → `merged`; and a
+  disjoint-file pair → `disjoint` on both files.
+
+**Scope stated plainly (not a gap found later, declared in README up
+front):** this is same-file sequential-replay + contract-recheck only —
+**not** full cross-file non-interference. The harder case from
+`researcg.md` (a signature change in file X silently breaking a caller
+in file Y) needs the Phase 1 index/LSP tier wired into this check and
+is not yet done. Every `disjoint` verdict is this tool saying "I didn't
+check this," not "this is safe."
+
+**Next:** Phase 4 (review surface: show each edit's contract plus its
+discharge evidence — proven vs. tested vs. unverified — to a human
+reviewer) per `architecture/phased-build-plan.md`.
 
 ## Map
 - `architecture/` — system architecture (layered design, language/stack
