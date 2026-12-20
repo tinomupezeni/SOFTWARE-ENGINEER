@@ -51,8 +51,31 @@ Rust-only (no other language support); no `RenameSymbol`/`WriteFile`
 contract coverage beyond syntax_valid; no test suite yet, only the manual
 `examples/` demo.
 
-**Next:** Phase 1 (tiered code intelligence: tree-sitter + warm LSP
-sidecar with freshness contracts) per `architecture/phased-build-plan.md`.
+**Phase 1 (tiered code intelligence) scaffolded and working.**
+`src/index.rs`:
+- tree-sitter-based structural indexer (`fn`/`struct`/`enum`/`trait`/
+  `impl` symbols, Rust only) — the stateless, fast tier.
+- `Index`, persisted to `.icode/index.json` (gitignored — local/per-
+  workspace state, not checked in).
+- **Freshness contract**: `Index::query` returns `Fresh`, `NotIndexed`,
+  or `Stale { indexed_at, mutated_at }` by comparing the file's current
+  mtime against the mtime recorded at index time. A query against a
+  file mutated since it was indexed is an explicit typed refusal, never
+  silently-stale data.
+- CLI: `icode reindex <file>`, `icode symbols <file>`.
+- Verified via manual demo (see iCode `README.md` Phase 1 section):
+  not-indexed → reindex → fresh → external mutation → stale refusal →
+  reindex → fresh again.
+
+**Deliberately deferred from Phase 1:** the warm-started LSP sidecar
+tier (rust-analyzer) for cross-file references and type-aware queries —
+the tree-sitter tier only covers per-file structural symbols. This was a
+scope cut to keep Phase 1 bounded, not an oversight; the freshness
+mechanism is expected to extend unchanged once an LSP tier is added, but
+that's unverified until it's built.
+
+**Next:** Phase 2 (capability-scoped sandboxing + isolation contracts)
+per `architecture/phased-build-plan.md`.
 
 ## Map
 - `architecture/` — system architecture (layered design, language/stack
