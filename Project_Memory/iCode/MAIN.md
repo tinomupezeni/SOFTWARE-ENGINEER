@@ -1,6 +1,6 @@
 # iCode — Memory Index
 
-**Last updated:** 2026-12-20 (real DAP adapter swapped in — debugpy)
+**Last updated:** 2026-12-20 (full CLI surface wired into MCP tools)
 **Project repo:** /home/shadowe/Projects/iCode (git repo, Rust/cargo project `icode`)
 **One-line what-it-is:** An IDE built natively for coding agents (not humans first), replacing contract-less diffs/LSP/git with a contract-driven, proof-obligation-checked core, inspired by Anthropic's Rattle (anthropics/rattle) methodology.
 
@@ -230,12 +230,34 @@ no risk." Wiring this to a real task registry is deferred.
   `serve_stdio()`'s I/O loop — same split as `src/dap.rs`'s
   Transport/DapSession separation, and for the same reason: it's what
   makes dispatch logic unit-testable without spawning a process.
-- Two tools wired up so far: `icode_check` (wraps `engine::evaluate`)
-  and `icode_review` (wraps `review::review`). MCP's own
-  success-request/failed-tool distinction is preserved: a bad tool name
-  or a failing contract check comes back as `isError: true` inside a
-  *successful* JSON-RPC response, never as a JSON-RPC `error` object —
-  only a genuinely malformed/unknown method is a protocol-level error.
+- **All 10 CLI commands that make sense as a stateless per-call tool
+  are now wired up** (was 2): `icode_check`, `icode_review`,
+  `icode_apply` (optionally manifest-scoped), `icode_reindex`,
+  `icode_symbols`, `icode_manifest_check`, `icode_branch_append`,
+  `icode_branch_log`, `icode_branch_undo`, `icode_merge`. MCP's own
+  success-request/failed-tool distinction is preserved throughout: a
+  bad tool name or a failing contract check comes back as
+  `isError: true` inside a *successful* JSON-RPC response, never as a
+  JSON-RPC `error` object — only a genuinely malformed/unknown method
+  is a protocol-level error.
+- The filesystem/VCS-touching tools take an explicit optional `root`
+  argument rather than always trusting the server process's cwd —
+  deliberately, so a harness managing multiple workspaces (or a test)
+  never relies on process-global state; defaults to the server's cwd
+  if omitted, matching the CLI's own behavior.
+- Added `Serialize` to `index::QueryOutcome` (previously
+  Debug-only) so `icode_symbols` can return it directly as MCP tool
+  output.
+- 13 unit tests in `src/mcp.rs` now (up from 6) — one new test per
+  tool, each written and confirmed to fail ("unknown tool ...") before
+  that tool was wired up. 26 tests total pass across the whole suite.
+- **Verified live, not just via unit tests**: a real stdio session
+  against the built `icode mcp-serve` binary exercised all 10 tools —
+  a real file reindex/symbols round-trip to `Fresh`, a real
+  signature-breaking `icode_apply` rejected with the violated
+  contract named, two real branches merged as `disjoint`, and a real
+  manifest conflict (port + path) reported. Full transcript in
+  `change-history/2026-12-20-mcp-full-surface.md`.
 - **Built test-first starting this session** (see process note below):
   `src/mcp.rs`'s 6 unit tests and `tests/mcp_stdio.rs`'s stdio
   integration test were written and confirmed to fail — `handle` didn't
@@ -278,8 +300,6 @@ no risk." Wiring this to a real task registry is deferred.
 - A second real DAP adapter (e.g. `lldb-dap`, for a non-Python
   language) to check whether the `initialized`-after-`launch` finding
   is debugpy-specific or a more general DAP client requirement.
-- Wire up the rest of the CLI surface as MCP tools (manifests, branch
-  ops, merge) — only `icode_check`/`icode_review` exist as tools.
 - ACP: framing is verified (above). Still missing: `session/update`
   streaming (currently fully synchronous);
   `fs/read_text_file`/`fs/write_text_file`; `session/load`;
