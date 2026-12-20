@@ -133,9 +133,35 @@ in file Y) needs the Phase 1 index/LSP tier wired into this check and
 is not yet done. Every `disjoint` verdict is this tool saying "I didn't
 check this," not "this is safe."
 
-**Next:** Phase 4 (review surface: show each edit's contract plus its
-discharge evidence — proven vs. tested vs. unverified — to a human
-reviewer) per `architecture/phased-build-plan.md`.
+**Phase 4 (review surface) scaffolded and working.** `src/review.rs`:
+- `ReviewRecord { file, op_summary, discharged, violations,
+  blast_radius, verdict }` — produced by `icode review <op.json>
+  [--manifest ...]`.
+- `blast_radius` = task_ids of any supplied capability manifests
+  (Phase 2) that also claim the op's target file — "who else this edit
+  could collide with," computed from the exact same `CapabilityManifest
+  ::allows_path` Phase 2 already uses, not a new mechanism.
+- Refactored `engine::check`/`apply` to share a new `engine::evaluate`
+  (passed contracts + violations) so `review` sees exactly the evidence
+  `apply` would act on — not a second, potentially-drifting copy of the
+  contract loop.
+- Verified: a signature-breaking op → `discharged: [syntax_valid]`,
+  `violations: [signature_unchanged]` with its reason,
+  `verdict: would_reject`; a benign op → both contracts discharged,
+  empty blast radius against non-overlapping manifests, non-empty
+  (`["task-d-examples-cleanup"]`) once a manifest covering the file is
+  included.
+
+**Stated limit (not a gap found later):** `blast_radius` is only as
+complete as the manifests passed on the command line — there's no
+central "every currently-active task's manifest" registry yet, so an
+empty blast radius means "no *given* manifest overlaps," not "provably
+no risk." Wiring this to a real task registry is deferred.
+
+**Next:** Phase 5 (DAP bridge as a state-machine-guarded agent tool,
+plus ACP/MCP speaking so existing agent harnesses — e.g. Claude Code —
+can attach to iCode's core incrementally) per
+`architecture/phased-build-plan.md`.
 
 ## Map
 - `architecture/` — system architecture (layered design, language/stack
