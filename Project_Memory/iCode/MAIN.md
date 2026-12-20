@@ -158,10 +158,43 @@ central "every currently-active task's manifest" registry yet, so an
 empty blast radius means "no *given* manifest overlaps," not "provably
 no risk." Wiring this to a real task registry is deferred.
 
-**Next:** Phase 5 (DAP bridge as a state-machine-guarded agent tool,
-plus ACP/MCP speaking so existing agent harnesses — e.g. Claude Code —
-can attach to iCode's core incrementally) per
-`architecture/phased-build-plan.md`.
+**Phase 5 (partial) — DAP bridge scaffolded and working; ACP/MCP not
+started.** `src/dap.rs`:
+- `DapSession`: DAP client over a child process's stdio using real
+  `Content-Length` framing (same wire format as LSP), with a state
+  machine (`Initialized → Launched → Stopped ⇄ Running → Terminated`)
+  guarding every request — stepping/inspecting from the wrong state is
+  a typed `state-machine violation` error, not a request sent anyway.
+- **Crate split into a library** (`src/lib.rs`, all modules now `pub
+  mod` there) plus a thin `icode` binary over it — done specifically so
+  `tests/` could exercise the modules directly; this was previously a
+  binary-only crate.
+- `src/bin/fake_dap_adapter.rs`: a protocol-faithful DAP test double
+  (real framing/seq/request_seq/events, canned `stopped`/`terminated`
+  responses) — **not a real debugger**, standing in because neither
+  `lldb-dap` nor `debugpy` is installed in this environment. `icode
+  debug-demo` runs a full guarded session against it.
+- `tests/dap_guard.rs` — a real integration test, not a code-inspection
+  claim — proving the guard actually rejects an out-of-order call
+  (`step` after `Terminated`).
+- **Bug found and fixed while building this:** `wait_for_event` only
+  read fresh messages; it didn't check events already stashed into the
+  session's `events` vec by an earlier `request()` call. Since
+  `configurationDone`'s request handling already observes and stashes
+  the adapter's `stopped` event (sent before the response, in DAP),
+  calling `wait_for_event("stopped", ...)` right after deadlocked
+  waiting for a second copy that never arrives. Fixed by having
+  `wait_for_event` check the stash first. Worth remembering if this
+  pattern (request-then-wait-for-related-event) recurs elsewhere.
+
+**Remaining Phase 5 work, stated plainly, not silently dropped:**
+- Swap in a real DAP adapter (lldb-dap/debugpy) — unverified; the
+  bridge is only proven against the fake adapter so far.
+- ACP/MCP speaking, so existing agent harnesses (Claude Code, etc.) can
+  attach to iCode's core incrementally — **not started at all**.
+
+**Next:** finish Phase 5 (above), then Phase 6 (UI, deliberately last)
+per `architecture/phased-build-plan.md`.
 
 ## Map
 - `architecture/` — system architecture (layered design, language/stack
