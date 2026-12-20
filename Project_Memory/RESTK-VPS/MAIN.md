@@ -239,9 +239,38 @@ from its GitHub repo (not copy running images), but migrate real databases
   — DNS for both had *also* already flipped to rest-vps before this
   migration finished (same pattern as ProjectFlow/TESE), so this one
   landed just in time rather than causing an outage.
-- **Phase 1+ (remaining per-stack migration) — IN PROGRESS.** 6 of 7 live
-  stacks done (Monitor, TESE, MLMS, Savens Blog, CRM, SwiftPOS,
-  ProjectFlow). Next up: Maricho — the last one.
+- **Maricho — MIGRATED 2026-12-20.** Best rebuild-from-source case so
+  far: `Rest-creator/MARITCHO` has a real, mature production deploy
+  pipeline (`deploy/production/deploy.sh`) that clones, builds on the
+  target VPS, rolls out db/redis then api/frontend, runs Alembic
+  migrations, verifies the pgvector extension, and smoke-tests
+  internally before declaring success — ran it as-is with
+  `MARICHO_VPS=rest-vps`, no modification needed. One real finding: the
+  repo's committed `docker-compose.yml` pins `pgvector/pgvector:0.7.4-
+  pg16`, but the actually-running container on restk-vps is pinned to
+  plain `pgvector:pg15` (an undocumented manual change — only one commit
+  touches that file in history, and it's pg16). **Decision:** used the
+  repo's pg16 rather than replicate the pg15 pin, since this migration
+  does a logical `pg_dump`/`pg_restore` (not a raw volume copy) — a
+  Postgres major-version bump via logical dump/restore is a standard,
+  safe upgrade path, unlike copying raw data files across major
+  versions. Restore completed with no errors (just a benign
+  `collation version mismatch` warning from `pg_dump`, which doesn't
+  block anything and will resolve itself in the next `ALTER DATABASE ...
+  REFRESH COLLATION VERSION`, not run here since out of scope). Deploy
+  script's own run created a **fresh, empty** schema via migrations
+  first (by design, for incremental production deploys); the real
+  ~101KB production dump was applied on top of that afterward, same
+  two-step pattern as every other stack. **Live incident (resolved):**
+  both `maricho.restk.tech` and `maricho.restksolutions.co.zw`'s DNS had
+  already flipped to rest-vps (same recurring pattern as ProjectFlow/
+  TESE/SwiftPOS) with no containers serving yet when first checked — a
+  live outage, closed within minutes by adding the exact production
+  Caddy block (custom ECC P-256 TLS, WebSocket routing for live chat)
+  copied verbatim from the repo's `Caddyfile.maricho`.
+- **Phase 1 (per-stack migration) — COMPLETE.** All 8 live stacks
+  migrated: Monitor, TESE, MLMS, Savens Blog, CRM, SwiftPOS, ProjectFlow,
+  Maricho.
 - **DNS cutover — further along than assumed.** Originally recorded as
   "every domain still resolves to restk-vps" — that's now known to be
   false for at least `tesemarket.com`, `projectflow.thuthuka.tech`,
@@ -254,8 +283,31 @@ from its GitHub repo (not copy running images), but migrate real databases
   caught mid-flip and briefly caused a real outage. Domains not yet
   checked/migrated should be assumed capable of flipping at any time now,
   not treated as safely pinned to restk-vps until manually cut over.
-- **Decommission of restk-vps — NOT STARTED.** Only happens after every
-  stack has migrated and DNS has cut over and been verified stable.
+- **Final DNS sweep (2026-12-20, all 8 stacks now migrated):**
+  Already on rest-vps (no action needed): `tesemarket.com`/`www.`/
+  `admin.`/`farmer.`, `blogadmin.hbca.tech`, `swiftpos.restk.tech`/
+  `swiftpos-api.restk.tech`, `projectflow.thuthuka.tech`,
+  `maricho.restk.tech`.
+  **Still on restk-vps — needs manual DNS cutover at the registrar:**
+  `monitor.restksolutions.co.zw`, `probitasadmin.restksolutions.co.zw`,
+  `probitas.restksolutions.co.zw`, `restkblog.restksolutions.co.zw`,
+  `crm.restksolutions.co.zw`. All 5 are fully migrated and verified
+  working on rest-vps already (see each stack's entry above) — only the
+  DNS record itself needs to move, which is an external registrar
+  action, not something done from a session.
+  **Anomaly, not investigated:** `maricho.restksolutions.co.zw` doesn't
+  resolve at all (empty `dig` answer) even though it's a valid alt-domain
+  in Maricho's own Caddy block — `maricho.restk.tech` works fine and is
+  the primary domain, so this isn't blocking, but worth checking at the
+  registrar before decommissioning restk-vps (could be an unconfigured
+  record, not actually in use).
+- **Decommission of restk-vps — NOT STARTED.** Blocked on the 5 domains
+  above cutting over and being verified stable post-cutover. Once done,
+  tear down restk-vps's containers/volumes (after a final confirmation
+  there's nothing left relying on it) — don't decommission the host
+  itself until every one of those 5 domains has been confirmed serving
+  correctly from rest-vps for some reasonable soak period, not just
+  immediately after the DNS change propagates.
 
 ## Map
 - `architecture/restk-vps-inventory.md` — full inventory of what's running
