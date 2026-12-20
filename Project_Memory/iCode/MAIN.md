@@ -74,8 +74,39 @@ scope cut to keep Phase 1 bounded, not an oversight; the freshness
 mechanism is expected to extend unchanged once an LSP tier is added, but
 that's unverified until it's built.
 
-**Next:** Phase 2 (capability-scoped sandboxing + isolation contracts)
-per `architecture/phased-build-plan.md`.
+**Phase 2 (capability-scoped isolation) scaffolded and working.**
+`src/manifest.rs`:
+- `CapabilityManifest { task_id, paths, ports, env_vars, migrations }` —
+  loaded from JSON, one per task.
+- `conflicts(a, b)` — pre-flight check between two tasks' manifests
+  across all four dimensions (shared port, shared env var, shared
+  migration id, overlapping/equal path prefix). This is the mechanism
+  that catches the researcg.md "two agents both create `0014_*.sql`"
+  collision — detected before either sandbox even starts, not after a
+  silent `git merge` success.
+- `engine::apply_scoped(op, manifest)` — rejects an op whose target file
+  falls outside the manifest's `paths`, *before* any edit contract
+  (Phase 0) is evaluated. CLI: `icode apply --manifest <m.json> <op.json>`.
+- CLI: `icode manifest-check <a.json> <b.json>`.
+- Verified via `examples/manifest_task_{a,b,c}.json`: task-a/task-b share
+  path+port+env+migration → 4 reported conflicts; task-a/task-c
+  (disjoint scopes) → no conflicts; task-a writing outside its scoped
+  path → rejected pre-contract; task-c writing the same file (in its
+  scope) → committed normally.
+
+**Deliberately deferred from Phase 2** (contract layer only, not OS
+enforcement — a cooperative-caller trust model, same as Phase 0/1):
+actual process-level sandboxing (Landlock/seccomp), automated
+git-worktree-per-task provisioning, microVMs. A task's manifest is
+currently a *declared* claim checked by `icode`, not something the OS
+prevents a misbehaving/compromised task from violating directly. This
+matches the trust-boundary note in
+`decisions/contract-driven-architecture.md` — the enforcement gap is
+tracked here, not silently assumed away.
+
+**Next:** Phase 3 (operation-logged VCS layer + non-interference merge
+proofs, reusing the Phase 0 contract engine) per
+`architecture/phased-build-plan.md`.
 
 ## Map
 - `architecture/` — system architecture (layered design, language/stack
