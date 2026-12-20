@@ -187,11 +187,33 @@ started.** `src/dap.rs`:
   `wait_for_event` check the stash first. Worth remembering if this
   pattern (request-then-wait-for-related-event) recurs elsewhere.
 
+**MCP speaking built (ACP still not started).** `src/mcp.rs`:
+- MCP server over stdio — newline-delimited JSON-RPC 2.0 (MCP's own
+  stdio transport framing; **not** the Content-Length framing DAP/LSP
+  use in `src/dap.rs` — don't conflate the two when touching either).
+- `handle(Value) -> Value` is the pure protocol dispatch (initialize,
+  tools/list, tools/call), deliberately kept separate from
+  `serve_stdio()`'s I/O loop — same split as `src/dap.rs`'s
+  Transport/DapSession separation, and for the same reason: it's what
+  makes dispatch logic unit-testable without spawning a process.
+- Two tools wired up so far: `icode_check` (wraps `engine::evaluate`)
+  and `icode_review` (wraps `review::review`). MCP's own
+  success-request/failed-tool distinction is preserved: a bad tool name
+  or a failing contract check comes back as `isError: true` inside a
+  *successful* JSON-RPC response, never as a JSON-RPC `error` object —
+  only a genuinely malformed/unknown method is a protocol-level error.
+- **Built test-first starting this session** (see process note below):
+  `src/mcp.rs`'s 6 unit tests and `tests/mcp_stdio.rs`'s stdio
+  integration test were written and confirmed to fail — `handle` didn't
+  exist, `mcp-serve` was an unrecognized subcommand — before any
+  implementation was written.
+
 **Remaining Phase 5 work, stated plainly, not silently dropped:**
 - Swap in a real DAP adapter (lldb-dap/debugpy) — unverified; the
   bridge is only proven against the fake adapter so far.
-- ACP/MCP speaking, so existing agent harnesses (Claude Code, etc.) can
-  attach to iCode's core incrementally — **not started at all**.
+- Wire up the rest of the CLI surface as MCP tools (manifests, branch
+  ops, merge) — only `icode_check`/`icode_review` exist as tools.
+- **ACP speaking — not started at all.** This increment was MCP only.
 
 **Next:** finish Phase 5 (above), then Phase 6 (UI, deliberately last)
 per `architecture/phased-build-plan.md`.
@@ -207,6 +229,13 @@ per `architecture/phased-build-plan.md`.
   re-derive.
 - `change-history/` — not yet needed; nothing to re-derive from git history
   yet since there is no code.
+
+## Process note
+From Phase 5 onward, iCode is built **test-first** (see
+`decisions/tdd-from-phase5-onward.md`) — write the failing test, confirm
+it fails for the expected reason, then implement. Phases 0–4 predate
+this and have no automated test suite; don't assume new work can skip
+straight to implementation the way those phases did.
 
 ## Known gaps / don't trust this for
 - Everything here is pre-implementation design. Treat it as the starting
