@@ -1,6 +1,6 @@
 # iCode — Memory Index
 
-**Last updated:** 2026-12-20 (second real DAP adapter tried — lldb-dap)
+**Last updated:** 2026-12-20 (Phase 6 started: Tauri DAP debug-session viewer)
 **Project repo:** /home/shadowe/Projects/iCode (git repo, Rust/cargo project `icode`)
 **One-line what-it-is:** An IDE built natively for coding agents (not humans first), replacing contract-less diffs/LSP/git with a contract-driven, proof-obligation-checked core, inspired by Anthropic's Rattle (anthropics/rattle) methodology.
 
@@ -333,8 +333,56 @@ no risk." Wiring this to a real task registry is deferred.
   to this session's own stdio integration test, hasn't driven it yet.
   None of this is built yet.
 
-**Next:** finish Phase 5 (above), then Phase 6 (UI, deliberately last)
-per `architecture/phased-build-plan.md`.
+**Phase 6 started (first increment): Tauri desktop UI, a live DAP
+debug-session viewer.** The repo is now a Cargo workspace: the root
+`icode` package (unchanged) plus a new `ui/` crate (Tauri 2.13.1) that
+renders a real `DapSession` live — state machine, stack trace,
+variables — instead of `debug-demo`'s raw terminal JSON.
+- `ui/src/view.rs` is pure data-shaping logic (raw DAP `Value`s in, a
+  small typed `SessionView` out), deliberately kept separate from the
+  Tauri commands in `ui/src/main.rs` so it's unit-testable the same way
+  `mcp::handle`/`acp::AcpState::handle` are. 6 unit tests, written
+  test-first (confirmed to fail to run before `mod view;` was wired
+  into `main.rs`), cover fake-adapter-shaped and lldb-dap-shaped stack
+  frames (lldb-dap's extra fields must be ignored, not break parsing),
+  variables with/without an optional type field, missing-array handling,
+  and that inspection data is omitted — not stale — when not `Stopped`.
+- `ui/src/main.rs`'s Tauri commands (`launch`/`step`/`continue_exec`/
+  `terminate`) wrap the exact same `DapSession` calls already proven by
+  `tests/dap_guard.rs`/`tests/dap_real_adapter_compat.rs` and by this
+  session's earlier debugpy/lldb-dap manual runs — not independently
+  unit-tested, same split as `serve_stdio` elsewhere in this project.
+- **Verified concretely:** the app was actually run (`cargo run -p
+  icode-ui`) against a real X11 display in this environment
+  (`DISPLAY=:0`, with `GDK_BACKEND=x11` forced — the session defaults
+  to Wayland, where the available X11 tooling here couldn't see the
+  window at all). A real screenshot of the running window was captured
+  (user-space, no root: `apt-get download x11-apps netpbm` →
+  `dpkg-deb -x` → `xwd -id <window id>` → `xwdtopnm` → `pnmtopng`,
+  since `gnome-screenshot` crashed on this mixed X11/Wayland compositor)
+  and visually inspected — the real window, correctly titled, with all
+  four buttons and both panes rendered as designed.
+- **Not verified:** actually clicking "Launch" and watching the session
+  update live. Synthetic input via `xdotool` didn't land reliably in
+  this X11-on-Wayland environment (clicks landed on the wrong window) —
+  an environment limitation of automating input here, not a known app
+  bug. Left running for the user to click through themselves.
+- **Pattern worth remembering:** this environment's X11 tooling only
+  sees X11-backed windows, and GTK/Tauri here default to Wayland even
+  with `DISPLAY` set — `GDK_BACKEND=x11` is required to get a window
+  that `xwininfo`/`xwd` can find at all. Useful for any future GUI work
+  in this environment, not just Tauri.
+- Honest scope: only the DAP debug-session view exists — no editor
+  pane, no review-surface rendering, no MCP/ACP visibility, no
+  packaging (`tauri build`), placeholder app icon, no-bundler vanilla
+  JS frontend. See `README.md`'s Phase 6 section and
+  `change-history/2026-12-20-phase6-tauri-dap-viewer.md` for the full
+  write-up.
+
+**Next:** finish Phase 5 (ACP `session/update` streaming, `fs/*`,
+`session/load`, auth), then continue Phase 6 (editor pane, review
+surface, MCP/ACP visibility, packaging) per
+`architecture/phased-build-plan.md`.
 
 ## Map
 - `architecture/` — system architecture (layered design, language/stack
@@ -345,8 +393,9 @@ per `architecture/phased-build-plan.md`.
 - `prompts/significant-tasks.md` — the prompt that produced the initial
   architecture mapping, kept because it's non-obvious and expensive to
   re-derive.
-- `change-history/` — not yet needed; nothing to re-derive from git history
-  yet since there is no code.
+- `change-history/` — real entries now exist (MCP full surface, the two
+  real-DAP-adapter swaps, ACP framing verification, and the Phase 6
+  Tauri UI increment); see that directory.
 
 ## Process note
 From Phase 5 onward, iCode is built **test-first** (see
@@ -356,9 +405,9 @@ this and have no automated test suite; don't assume new work can skip
 straight to implementation the way those phases did.
 
 ## Known gaps / don't trust this for
-- Everything here is pre-implementation design. Treat it as the starting
-  hypothesis, not validated fact — especially the Rust/UI-framework choice,
-  which hasn't been prototyped yet.
+- The Rust/Tauri UI-framework choice has now had its first real
+  prototype (Phase 6 first increment, above) — no longer purely
+  hypothetical, though only one small increment of it is built.
 - `researcg.md`'s market/tool landscape (Grok Build, Devin Desktop,
   Antigravity, etc.) is a late-2026 snapshot and will go stale; verify
   current tool state before citing it as current.
