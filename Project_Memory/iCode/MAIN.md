@@ -1,6 +1,6 @@
 # iCode — Memory Index
 
-**Last updated:** 2026-12-20 (ACP speaking added)
+**Last updated:** 2026-12-20 (real DAP adapter swapped in — debugpy)
 **Project repo:** /home/shadowe/Projects/iCode (git repo, Rust/cargo project `icode`)
 **One-line what-it-is:** An IDE built natively for coding agents (not humans first), replacing contract-less diffs/LSP/git with a contract-driven, proof-obligation-checked core, inspired by Anthropic's Rattle (anthropics/rattle) methodology.
 
@@ -158,7 +158,7 @@ central "every currently-active task's manifest" registry yet, so an
 empty blast radius means "no *given* manifest overlaps," not "provably
 no risk." Wiring this to a real task registry is deferred.
 
-**Phase 5 (partial) — DAP bridge scaffolded and working.** `src/dap.rs`:
+**Phase 5 — DAP bridge, now verified against a real adapter (debugpy).** `src/dap.rs`:
 - `DapSession`: DAP client over a child process's stdio using real
   `Content-Length` framing (same wire format as LSP), with a state
   machine (`Initialized → Launched → Stopped ⇄ Running → Terminated`)
@@ -185,6 +185,41 @@ no risk." Wiring this to a real task registry is deferred.
   waiting for a second copy that never arrives. Fixed by having
   `wait_for_event` check the stash first. Worth remembering if this
   pattern (request-then-wait-for-related-event) recurs elsewhere.
+- **Real adapter swapped in: debugpy.** Installed via a throwaway venv
+  (`python3 -m venv` + `pip install debugpy` — system Python had no
+  `pip`). Exposed **two more deadlocks**, both logged in full at
+  `Backend_and_API/iCode-2026-12-20-dap-bridge-real-adapter-sequencing.md`:
+  (1) debugpy defers its `launch` response until *after*
+  `configurationDone` (it only spawns the debuggee once breakpoints are
+  configured) — blocking on `launch`'s response first is a deadlock;
+  (2) debugpy emits `initialized` only after receiving `launch`, not
+  right after `initialize`. Both were invisible against the fake
+  adapter because the fake adapter was built from the same wrong
+  assumptions — a test double sharing the bug under test proves
+  nothing. Fixed via `Transport::send`/`await_response`, generalizing
+  the stash-before-blocking pattern above to out-of-order *responses*,
+  not just events, and reordering the handshake; the fake adapter was
+  updated to match the now-verified real sequencing.
+- Added `DapSession::launch_with_config` (generic launch args +
+  explicit `setBreakpoints` — required because a real adapter runs to
+  completion and never stops without one, unlike the fake adapter) and
+  `DapSession::scopes` (a real adapter rejects a guessed
+  `variablesReference`; it must come from `scopes` against a real
+  frame id).
+- **Verified end-to-end against real debugpy 1.8.23**, not just unit
+  tests: `icode debug-demo` against a real Python script
+  (`examples/debug_target.py`) stopped at a real breakpoint in `add()`,
+  inspected real stack frames (`add → main → <module> → runpy
+  internals`) and real locals (`a=2, b=3`) via `scopes`+`variables`,
+  stepped, continued, and terminated cleanly.
+- 18 tests total now pass (`tests/dap_real_adapter_compat.rs` added,
+  exercising `launch_with_config`/`scopes` against the fake adapter —
+  CI-safe, no external dependency; the real-debugpy run itself was a
+  manual, logged verification, not a checked-in regression test, since
+  debugpy lives in a venv outside the repo).
+- **Still unverified:** `lldb-dap` or any non-Python adapter — the
+  `initialized`-after-`launch` finding is confirmed for debugpy
+  specifically, not proven as a universal DAP requirement.
 
 **MCP speaking built.** `src/mcp.rs`:
 - MCP server over stdio — newline-delimited JSON-RPC 2.0 (MCP's own
@@ -221,9 +256,9 @@ no risk." Wiring this to a real task registry is deferred.
   `AcpState::handle(&mut self, ...)` holds a session table.
 - 5 unit tests on `AcpState::handle` + `tests/acp_stdio.rs` (real
   stdio round trip: initialize → session/new → session/prompt against
-  a spawned `icode acp-serve`). 15 tests total now pass across the
-  whole suite (11 lib unit tests — ACP 5, MCP 6 — plus 2 DAP, 1 ACP
-  stdio, 1 MCP stdio integration test).
+  a spawned `icode acp-serve`). (Test count at the time: 15 total; see
+  the DAP section above for the current count of 18, after
+  `tests/dap_real_adapter_compat.rs` was added.)
 - **Wire framing now verified, not assumed.** The docs site
   (overview/schema/introduction) never states stdio framing explicitly
   — only "JSON-RPC over stdio," true of either newline- or
@@ -240,8 +275,9 @@ no risk." Wiring this to a real task registry is deferred.
   that same discipline.
 
 **Remaining Phase 5 work, stated plainly, not silently dropped:**
-- Swap in a real DAP adapter (lldb-dap/debugpy) — unverified; the
-  bridge is only proven against the fake adapter so far.
+- A second real DAP adapter (e.g. `lldb-dap`, for a non-Python
+  language) to check whether the `initialized`-after-`launch` finding
+  is debugpy-specific or a more general DAP client requirement.
 - Wire up the rest of the CLI surface as MCP tools (manifests, branch
   ops, merge) — only `icode_check`/`icode_review` exist as tools.
 - ACP: framing is verified (above). Still missing: `session/update`
