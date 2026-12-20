@@ -224,14 +224,15 @@ no risk." Wiring this to a real task registry is deferred.
   a spawned `icode acp-serve`). 15 tests total now pass across the
   whole suite (11 lib unit tests — ACP 5, MCP 6 — plus 2 DAP, 1 ACP
   stdio, 1 MCP stdio integration test).
-- **Flagged, unverified assumption:** stdio wire framing is assumed
-  newline-delimited JSON-RPC (same as MCP's stdio transport). The ACP
-  spec pages read while building this (overview, initialization,
-  session-setup, prompt-turn) describe JSON-RPC message shapes but
-  never state stdio framing explicitly, and the file-system spec page
-  wasn't fetchable. **Do not treat this framing as spec-confirmed** —
-  verify against the schema page or a real ACP client before relying
-  on it.
+- **Wire framing now verified, not assumed.** The docs site
+  (overview/schema/introduction) never states stdio framing explicitly
+  — only "JSON-RPC over stdio," true of either newline- or
+  Content-Length-framing — so this was checked against the reference
+  Rust SDK (`agentclientprotocol/rust-sdk`) instead: `stdio.rs` and
+  `jsonrpc/transport_actor.rs` write/read newline-delimited JSON (each
+  message followed by one `\n`), confirming the implementation already
+  matched the reference. Verified against actual SDK code, not docs
+  prose or inference.
 - **Built in one pass, not strict per-test red/green** — test file was
   written complete first, confirmed to fail (module not wired into
   `lib.rs`), then wired in and confirmed green in one step, looser than
@@ -243,10 +244,12 @@ no risk." Wiring this to a real task registry is deferred.
   bridge is only proven against the fake adapter so far.
 - Wire up the rest of the CLI surface as MCP tools (manifests, branch
   ops, merge) — only `icode_check`/`icode_review` exist as tools.
-- ACP: verify the framing assumption above against the real spec/a
-  real client; add `session/update` streaming (currently fully
-  synchronous); `fs/read_text_file`/`fs/write_text_file`;
-  `session/load`; authentication. None of this is built yet.
+- ACP: framing is verified (above). Still missing: `session/update`
+  streaming (currently fully synchronous);
+  `fs/read_text_file`/`fs/write_text_file`; `session/load`;
+  authentication; and a real ACP client (editor/harness), as opposed
+  to this session's own stdio integration test, hasn't driven it yet.
+  None of this is built yet.
 
 **Next:** finish Phase 5 (above), then Phase 6 (UI, deliberately last)
 per `architecture/phased-build-plan.md`.
