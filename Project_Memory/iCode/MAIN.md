@@ -1,6 +1,6 @@
 # iCode — Memory Index
 
-**Last updated:** 2026-12-20 (full CLI surface wired into MCP tools)
+**Last updated:** 2026-12-20 (second real DAP adapter tried — lldb-dap)
 **Project repo:** /home/shadowe/Projects/iCode (git repo, Rust/cargo project `icode`)
 **One-line what-it-is:** An IDE built natively for coding agents (not humans first), replacing contract-less diffs/LSP/git with a contract-driven, proof-obligation-checked core, inspired by Anthropic's Rattle (anthropics/rattle) methodology.
 
@@ -217,9 +217,38 @@ no risk." Wiring this to a real task registry is deferred.
   CI-safe, no external dependency; the real-debugpy run itself was a
   manual, logged verification, not a checked-in regression test, since
   debugpy lives in a venv outside the repo).
-- **Still unverified:** `lldb-dap` or any non-Python adapter — the
-  `initialized`-after-`launch` finding is confirmed for debugpy
-  specifically, not proven as a universal DAP requirement.
+- **Second real adapter tried: `lldb-dap`** (LLVM 21, C/C++/Rust),
+  installed user-space (no root in this environment: `apt-get download`
+  + `dpkg-deb -x`, not a system package install). The debugpy
+  sequencing fix held unchanged — but **two new, independent bugs**
+  surfaced, logged in full at
+  `Backend_and_API/iCode-2026-12-20-dap-bridge-second-adapter-lldb-dap.md`:
+  1. lldb-dap requires `pathFormat` in `initialize` — DAP's spec marks
+     it optional (default `"path"`); debugpy/the fake adapter don't
+     enforce it, so the bridge's hardcoded args never sent it.
+  2. lldb-dap reports the real OS thread id, not a normalized `1` the
+     way debugpy happens to for a simple script. The bridge hardcoded
+     `threadId: 1` in three places; against lldb-dap this **silently
+     returned an empty stack trace** rather than erroring — the more
+     dangerous failure mode (wrong-but-quiet).
+  Both fixed: `pathFormat` sent explicitly; `DapSession` now tracks a
+  real `thread_id` from the `stopped` event instead of a hardcoded
+  literal. The fake adapter was updated (`stopped` now reports `4242`,
+  not `1`, echoing back the thread id a `stackTrace` request used) so
+  `tests/dap_guard.rs` catches a regression to a hardcoded id
+  automatically, not only a manual real-adapter run.
+- **Verified end-to-end against real lldb-dap**: a compiled C program
+  (`gcc -g -O0`), real breakpoint hit in `add()`, a real 5-frame stack
+  trace (`add → main → __libc_start_call_main → __libc_start_main_impl
+  → _start`), real locals (`a=2, b=3`), step, continue, terminate.
+- 27 tests total now pass (one new test in `tests/dap_guard.rs`).
+- **Pattern worth remembering:** two real adapters now agree on the
+  sequencing fix from the first increment, but the `pathFormat`/
+  `threadId` bugs were each only caught because a *second*,
+  behaviorally different adapter was tried — a bridge validated against
+  only one real implementation (even a correct one) can still be
+  hiding assumptions that implementation happens to satisfy by
+  coincidence. A third adapter could still expose more of the same.
 
 **MCP speaking built.** `src/mcp.rs`:
 - MCP server over stdio — newline-delimited JSON-RPC 2.0 (MCP's own
@@ -297,9 +326,6 @@ no risk." Wiring this to a real task registry is deferred.
   that same discipline.
 
 **Remaining Phase 5 work, stated plainly, not silently dropped:**
-- A second real DAP adapter (e.g. `lldb-dap`, for a non-Python
-  language) to check whether the `initialized`-after-`launch` finding
-  is debugpy-specific or a more general DAP client requirement.
 - ACP: framing is verified (above). Still missing: `session/update`
   streaming (currently fully synchronous);
   `fs/read_text_file`/`fs/write_text_file`; `session/load`;
