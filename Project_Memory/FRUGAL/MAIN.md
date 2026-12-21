@@ -8,8 +8,8 @@
 Frugal actively probes authorized targets (gated by fail-closed `scope.json`) and defensive security tools, generates candidate improvements via isolated LLM agents (IGM), evaluates them deterministically against hash-sealed benchmarks inside `--network=none` Docker sandboxes (IEM), and deploys approved upgrades only after explicit human sign-off (`ADR-005`) to gitignored `live.py` / `arsenal/live/` siblings (`ADR-008`). Core pipeline and operator UI (`./frugal` btop-style curses TUI + `--repl` interactive REPL + subcommands) are stdlib-only Python, with Docker-backed external scanners and an isolated Docker lab for Suricata and Wazuh.
 
 ## Current state
-- **V1 CLI Continuous Probing & Tool-Coordination Engine (committed 2026-12-21, `5eec76c` on `main`):** 67/67 pytest tests passing (`pytest -q`, including live Docker sandbox tests).
-  - **UI surfaces (`./frugal`):** btop-inspired 4-pane curses TUI (`cli/tui/`, default in interactive TTYs), line-oriented REPL (`./frugal --repl`, `cli/repl/`), and scriptable subcommands (`status`, `target`, `incidents`, `arsenal`, `probe`, `upgrades`, `scan`, `fix`, `approve`, `deploy`, `rollback`, `providers`, `matrix`, `report`).
+- **Real-Time Textual Cyber Ops TUI (committed 2026-12-21, `245846c` on `main`):** **78/78 pytest tests passing** (`.venv/bin/python -m pytest`, including live Docker sandbox tests).
+  - **UI surfaces (`./frugal`):** Real-time 4-pane Textual TUI (`cli/tui/textual_app.py`, `cli/tui/textual_state.py`, `cli/tui/textual_app.tcss` — pitch-black theme, 250ms dual-wave Braille oscilloscope, animated `(-_•)` swarm heartbeat + 5-tool progress matrix, incident ledger + severity badges + modal, 4-gate IGM pipeline tree, scrollable `RichLog`, `/` Tab autocomplete, `--demo` simulation toggle) launched via project-local `.venv` (gitignored); automatic fallback to stdlib `curses` TUI (`./frugal --curses`, `cli/tui/app.py`), line-oriented REPL (`./frugal --repl`, `cli/repl/`), and scriptable subcommands (`status`, `target`, `incidents`, `arsenal`, `probe`, `upgrades`, `scan`, `fix`, `approve`, `deploy`, `rollback`, `providers`, `matrix`, `report`).
   - **Safety & sandbox:** Fail-closed `scope.py` (`scope.json` gitignored, `scope.example.json` tracked), `sandbox/runner.py` (`--network=none`, `--cap-drop=ALL`, `--read-only`), `benchmarks/protected/UPG-SAFETY-001-scope-and-rate-policy.json` hash-sealed in `manifest.json`.
   - **Arsenal & continuous loop:** `arsenal/registry.py` (`arsenal/default/` + gitignored `arsenal/live/`), `orchestrator/probe_loop.py`, `prober/adversarial_runner.py`, `reporter/incident_ledger.py`, `igm/generate_upgrade.py`, `scenario_harness/run_upgrade_eval.py`.
 - **Native tools (4):** `auth-log-analyzer` (SSH + HBEC OTel JSONL, live routing fixed 2026-12-03), `secret-scanner`, `sast-rules`, `web-headers-tls`.
@@ -26,5 +26,5 @@ Frugal actively probes authorized targets (gated by fail-closed `scope.json`) an
 - Separation of duties is currently enforced by script boundaries and files, not PostgreSQL DB roles yet.
 
 ## Related
-- Bug/issue log entries: `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-03-auth-log-analyzer-ssh-routing.md`
-- Reports: `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-03-docker-tools-and-spin-test.md`
+- Bug/issue log entries: `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-03-auth-log-analyzer-ssh-routing.md`, `SOFTWARE-ENGINEER/Frontend_and_UI/FRUGAL-2026-12-21-tui-autocomplete-scrolling-and-concurrency-fixes.md`
+- Reports: `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-03-docker-tools-and-spin-test.md`, `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-21-textual-realtime-tui.md`
