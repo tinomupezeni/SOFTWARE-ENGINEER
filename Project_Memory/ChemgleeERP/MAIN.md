@@ -1,6 +1,6 @@
 # ChemgleeERP — Memory Index
 
-**Last updated:** 2026-12-17 (PRs #13 and #14 reviewed and merged — see Current state below)
+**Last updated:** 2026-12-22 (PR #15 split into six PRs, #16–#21 — see Current state below)
 
 **Previously (2026-12-16):** all 23 assigned ChemgleeERP ProjectFlow tasks now DONE, 12 independently re-verified
 by running their real test suites, not re-trusting an earlier spot-check; **branch workflow changed 2026-12-16:
@@ -16,6 +16,25 @@ in the repo, gitignored, not shared with other devs**; note below that this inde
 ChemgleeERP replaces an Odoo 19 setup whose financial statements, provenance, payables/receivables, and analytics could not be trusted. Every operational module posts through one balanced, hash-chained `ledger` engine (`ledger.public.post_entry`), mirrored in a `rea` shadow ledger and checked by an independent double-entry oracle (`backend/verification/`) on both SQLite and PostgreSQL in CI.
 
 ## Current state
+- **2026-12-22 — PR #15 reviewed against the Principal Engineer code-review guide, then split into six PRs
+  (#16–#21), left open.** PR #15 (264 files, +4891 lines, `experimental` → `main`) was reviewed using
+  `Principal_Engineer/engineering-guides/24. Code Review.md` directly (not the `/code-review` skill, which is
+  narrower — bug-focused only, no CRS scoring/DORA metrics/migration-lock checklist) at the user's request.
+  The guide's own 400-line defect-detection cliff made the whole-PR size itself a finding; user chose to split
+  rather than merge whole. Split into 6 PRs along the 6 ADRs the PR's description already organized commits
+  by: #16 (ADR 0154, to-invoice), #17 (ADR 0156, stock take), #19 (ADR 0155, tests-in-container) — all three
+  independent; #18 (ADR 0157/0158, accounting workspace) stacked on #16+#17; #20 (ADR 0160, money invariants/
+  mutation testing) stacked on #19; #21 (ADR 0159, responsive/touch) stacked on #16+#17+#18. Two real bugs
+  found and fixed while verifying the split, both introduced within PR #15 itself: a missing capability check
+  on `CountSheetView.post` (PR #17) repeating the PR #13 auth-ordering pattern, and a module-boundary violation
+  — `apps.inventory`'s new stock-valuation property test imported `apps.sales.domain.rules` directly, caught by
+  `lint-imports` (PR #20), fixed by moving the two generic allocation helpers (`cumulative_share`,
+  `take_latest_first`) into `kernel.money`. PR #15 stays open (commented with the breakdown) until all six
+  land, then closes without merging. Full detail:
+  `reports/ChemgleeERP-2026-12-22-pr15-split-into-six.md`; bug logs:
+  `Backend_and_API/ChemgleeERP-2026-12-22-stock-count-sheet-auth-after-validation.md` and
+  `Architecture_and_Design/ChemgleeERP-2026-12-22-inventory-test-imported-sales-domain-directly.md`. Deferred:
+  merging the six PRs in dependency order, closing #15, resetting local `experimental` to track `main` again.
 - **2026-12-17 — PR #13 and PR #14 reviewed and merged into `main`.** `/code-review medium` against both open
   PRs found 3 "important" bugs in PR #13 (monthly statement pack): aged receivables/payables used today's
   date instead of the pack's period end, `--if-due` never retried a failed email send (and reported success
