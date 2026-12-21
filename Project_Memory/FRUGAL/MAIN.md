@@ -1,19 +1,20 @@
 # FRUGAL — Memory Index
 
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-21
 **Project repo:** `/home/shadowe/Projects/Frugal`
 **One-line what-it-is:** AI-driven cybersecurity defense system with recursive, tool-level self-improvement under strict separation of duties (Prober -> IGM -> IEM -> Human Approval -> Deploy Actor).
 
 ## What this project is
-Frugal actively probes defensive security tools with attack and benign fixtures, generates candidate improvements via isolated LLM agents (IGM), evaluates them deterministically against hash-sealed benchmarks (IEM), and deploys approved upgrades only after explicit human sign-off (`ADR-005`) to gitignored `live.py` siblings (`ADR-008`). It is built stdlib-only in Python for the core pipeline and operator CLI/TUI (`./frugal`), with Docker-backed external scanners and an isolated Docker lab for Suricata and Wazuh.
+Frugal actively probes authorized targets (gated by fail-closed `scope.json`) and defensive security tools, generates candidate improvements via isolated LLM agents (IGM), evaluates them deterministically against hash-sealed benchmarks inside `--network=none` Docker sandboxes (IEM), and deploys approved upgrades only after explicit human sign-off (`ADR-005`) to gitignored `live.py` / `arsenal/live/` siblings (`ADR-008`). Core pipeline and operator UI (`./frugal` btop-style curses TUI + `--repl` interactive REPL + subcommands) are stdlib-only Python, with Docker-backed external scanners and an isolated Docker lab for Suricata and Wazuh.
 
 ## Current state
-- **Core pipeline & CLI (`./frugal`):** Working end-to-end; 29/29 unit tests passing (`pytest`).
+- **V1 CLI Continuous Probing & Tool-Coordination Engine (committed 2026-12-21, `5eec76c` on `main`):** 67/67 pytest tests passing (`pytest -q`, including live Docker sandbox tests).
+  - **UI surfaces (`./frugal`):** btop-inspired 4-pane curses TUI (`cli/tui/`, default in interactive TTYs), line-oriented REPL (`./frugal --repl`, `cli/repl/`), and scriptable subcommands (`status`, `target`, `incidents`, `arsenal`, `probe`, `upgrades`, `scan`, `fix`, `approve`, `deploy`, `rollback`, `providers`, `matrix`, `report`).
+  - **Safety & sandbox:** Fail-closed `scope.py` (`scope.json` gitignored, `scope.example.json` tracked), `sandbox/runner.py` (`--network=none`, `--cap-drop=ALL`, `--read-only`), `benchmarks/protected/UPG-SAFETY-001-scope-and-rate-policy.json` hash-sealed in `manifest.json`.
+  - **Arsenal & continuous loop:** `arsenal/registry.py` (`arsenal/default/` + gitignored `arsenal/live/`), `orchestrator/probe_loop.py`, `prober/adversarial_runner.py`, `reporter/incident_ledger.py`, `igm/generate_upgrade.py`, `scenario_harness/run_upgrade_eval.py`.
 - **Native tools (4):** `auth-log-analyzer` (SSH + HBEC OTel JSONL, live routing fixed 2026-12-03), `secret-scanner`, `sast-rules`, `web-headers-tls`.
-- **Docker-backed external tools (4, wired 2026-12-03):** `gitleaks` (live-verified on fixtures), `trivy` (live-verified on fixtures), `semgrep`, `nuclei`, all executed via hardened `tools/docker_runner.py` (`--cap-drop=ALL`, `--security-opt=no-new-privileges:true`, `:ro` mounts).
+- **Docker-backed external tools (4):** `gitleaks` (live-verified), `trivy` (live-verified), `semgrep`, `nuclei`, all executed via hardened `tools/docker_runner.py`.
 - **Lab IDS:** Suricata (proven) and Wazuh full stack on `mywealth-vm` (proven, with open `FINDING-002` for distributed SSH correlation gap). OpenVAS remains deferred (`ADR-007`).
-- **Pending human approvals (4):** `VERDICT-f409bc2d70c1` (`PROBE-005`), `VERDICT-d9cc56896dc6` (`PROBE-SAST-002`), `VERDICT-36d9de287139` (`PROBE-SEC-002`), `VERDICT-257299880870` (`PROBE-WEB-002`).
-- **Known doc drift:** Root `README.md` is from 2026-11-17 and predates the 2026-11-30 CLI/prober/tools expansion and 2026-12-03 Docker tools.
 
 ## Map
 - `architecture/` — component boundaries and separation-of-duties contract (see repo `ARCHITECTURE.md` and `Docs/IGM-IEM-SPEC.md`).
