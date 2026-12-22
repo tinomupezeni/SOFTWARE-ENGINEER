@@ -10,13 +10,13 @@ Read this file first, every session, before touching the codebase. It should be 
 `faultline` bridges fast local IDE/CLI API clients (Bruno, Hurl, REST Client) and deep contract-aware fuzzers (Schemathesis, CATS, RESTler) in a single static Go binary (`CGO_ENABLED=0`). It targets a sub-20-second local feedback loop (`analyze` → `smoke` → Wave 1–4 `fuzz`/`race` → shrink/cluster/redact `triage` → one-key red→green `replay`) with non-negotiable operational safety guardrails enforced in code by default.
 
 ## Current state
-- **Stage:** **v0.1 + Wave 2 implemented & verified** (`2026-12-22`; uncommitted in `/home/shadowe/Projects/fuzzy`, git initialized on `main`).
+- **Stage:** **v0.1 + Wave 2 + Wave 3 implemented & verified** (`2026-12-22`; uncommitted in `/home/shadowe/Projects/fuzzy`, git initialized on `main`).
 - **What's built and verified (`faultline 0.1.0`):**
   - Single static Go binary (`CGO_ENABLED=0`) using `pb33f/libopenapi v0.46.0`, `pb33f/libopenapi-validator v0.17.1`, `charmbracelet/bubbletea v1.3.11`, and `lipgloss v1.1.1`.
-  - Commands: `analyze`, `smoke`, `fuzz` (Wave 1 contract/boundary + **Wave 2 stateful Arazzo 1.0/1.1 chaining with LIFO `DELETE` teardown GC**, `--waves 1,2`, `--arazzo`, `--arazzo-out`, `--no-cleanup`, `--tui`, `--json`, `--json-stream`, `--overlay`, `--seed`), `replay` (including **`--stateful`** producer refresh), `version`.
+  - Commands: `analyze`, `smoke`, `fuzz` (Wave 1 contract/boundary + Wave 2 stateful Arazzo 1.0/1.1 + **Wave 3 barrier-synchronized concurrency/idempotency bursts**, `--waves 1,2,3`, `--race-burst`, `--idempotency-header`, `--arazzo`, `--arazzo-out`, `--no-cleanup`, `--tui`, `--json`, `--json-stream`, `--overlay`, `--seed`), **`race`**, `replay` (including `--stateful`), `version`.
   - Cross-cutting safety: post-DNS IP verification inside `internal/httpclient` `DialContext`, cloud-metadata IP block (`169.254.169.254`), 5-hop redirect guard, unconditional production block on Fuzz/Race waves, and centralized `internal/redact.Vault` + POSIX-safe `curl` escaping.
-  - Verification: `go vet ./...` clean; all **20/20 packages** pass `go test -race -cover ./...` including E2E `BDD-01`..`BDD-07`, Wave 2 stateful chaining + `--stateful` replay E2E, and the 20-endpoint sub-20s benchmark.
-- **Next planned v0.2 slices:** Wave 3 concurrency/idempotency `race` bursts, Wave 4 opt-in multi-identity BOLA/injection, CI `--baseline`/`--changedSince`, SARIF/JUnit/HAR/Overlay exports.
+  - Verification: `go vet ./...` clean; all **21/21 packages** pass `go test -race -cover ./...` including E2E `BDD-01`..`BDD-08`, Wave 2 stateful chaining + `--stateful` replay, Wave 3 double-submit race + atomic zero-false-positive tests, and the 20-endpoint sub-20s benchmark.
+- **Next planned v0.2 slices:** Wave 4 opt-in multi-identity BOLA/auth & injection probes, CI `--baseline`/`--changedSince` (`compare`), SARIF/JUnit/HAR/Overlay exports.
 
 ## Map
 - `architecture/system-architecture.md` — 5-stage pipeline, Event Bus decoupling, Go package layout, and security trust boundaries.
@@ -34,4 +34,5 @@ Read this file first, every session, before touching the codebase. It should be 
   - `SOFTWARE-ENGINEER/reports/FAULTLINE-2026-12-22-gate1-to-3-design-and-requirements.md`
   - `SOFTWARE-ENGINEER/reports/FAULTLINE-2026-12-22-v01-single-binary-core-and-tui.md`
   - `SOFTWARE-ENGINEER/reports/FAULTLINE-2026-12-22-wave2-stateful-arazzo-and-teardown.md`
+  - `SOFTWARE-ENGINEER/reports/FAULTLINE-2026-12-22-wave3-concurrency-idempotency-races.md`
 - Bug/issue log entries: none yet (prefix `FAULTLINE-`)
