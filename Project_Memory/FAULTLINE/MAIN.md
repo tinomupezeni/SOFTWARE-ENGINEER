@@ -10,13 +10,13 @@ Read this file first, every session, before touching the codebase. It should be 
 `faultline` bridges fast local IDE/CLI API clients (Bruno, Hurl, REST Client) and deep contract-aware fuzzers (Schemathesis, CATS, RESTler) in a single static Go binary (`CGO_ENABLED=0`). It targets a sub-20-second local feedback loop (`analyze` → `smoke` → Wave 1–4 `fuzz`/`race` → shrink/cluster/redact `triage` → one-key red→green `replay`) with non-negotiable operational safety guardrails enforced in code by default.
 
 ## Current state
-- **Stage:** **v0.1 + Wave 2 + Wave 3 implemented & verified** (`2026-12-22`; uncommitted in `/home/shadowe/Projects/fuzzy`, git initialized on `main`).
-- **What's built and verified (`faultline 0.1.0`):**
+- **Stage:** **v0.2 complete & verified (`faultline 0.2.0`)** (`2026-12-22`; uncommitted in `/home/shadowe/Projects/fuzzy`, git initialized on `main`).
+- **What's built and verified (`faultline 0.2.0`):**
   - Single static Go binary (`CGO_ENABLED=0`) using `pb33f/libopenapi v0.46.0`, `pb33f/libopenapi-validator v0.17.1`, `charmbracelet/bubbletea v1.3.11`, and `lipgloss v1.1.1`.
-  - Commands: `analyze`, `smoke`, `fuzz` (Wave 1 contract/boundary + Wave 2 stateful Arazzo 1.0/1.1 + **Wave 3 barrier-synchronized concurrency/idempotency bursts**, `--waves 1,2,3`, `--race-burst`, `--idempotency-header`, `--arazzo`, `--arazzo-out`, `--no-cleanup`, `--tui`, `--json`, `--json-stream`, `--overlay`, `--seed`), **`race`**, `replay` (including `--stateful`), `version`.
-  - Cross-cutting safety: post-DNS IP verification inside `internal/httpclient` `DialContext`, cloud-metadata IP block (`169.254.169.254`), 5-hop redirect guard, unconditional production block on Fuzz/Race waves, and centralized `internal/redact.Vault` + POSIX-safe `curl` escaping.
-  - Verification: `go vet ./...` clean; all **21/21 packages** pass `go test -race -cover ./...` including E2E `BDD-01`..`BDD-08`, Wave 2 stateful chaining + `--stateful` replay, Wave 3 double-submit race + atomic zero-false-positive tests, and the 20-endpoint sub-20s benchmark.
-- **Next planned v0.2 slices:** Wave 4 opt-in multi-identity BOLA/auth & injection probes, CI `--baseline`/`--changedSince` (`compare`), SARIF/JUnit/HAR/Overlay exports.
+  - Commands: `analyze`, `smoke`, `fuzz` (Waves 1–4: contract/boundary, stateful Arazzo 1.0/1.1 + teardown GC, barrier concurrency/idempotency races, missing-auth / multi-identity BOLA / opt-in defensive input probes; `--tui`, `--json`, `--json-stream`, `--baseline`, `--write-baseline`, `--changedSince`, `--sarif`, `--junit`, `--har`, `--overlay-out`, `--arazzo`, `--arazzo-out`), `race`, `replay` (`--stateful`), `compare`, `version`.
+  - Cross-cutting safety: post-DNS IP verification inside `internal/httpclient` `DialContext`, cloud-metadata IP block (`169.254.169.254`), 5-hop redirect guard, unconditional production block on Fuzz/Race waves, and centralized `internal/redact.Vault` + POSIX-safe `curl` escaping across all sinks including SARIF/JUnit/HAR/Overlay/Arazzo exports.
+  - Verification: `go vet ./...` clean; all **24/24 packages** pass `go test -race -cover ./...` covering **BDD-01 through BDD-09** and the 20-endpoint sub-20s benchmark.
+- **Next planned milestone:** **v0.3** (`faultline sidecar` + thin TypeScript VS Code extension, local stdio MCP server `faultline mcp`, and unprivileged `127.0.0.1` HTTP proxy recorder `faultline record`).
 
 ## Map
 - `architecture/system-architecture.md` — 5-stage pipeline, Event Bus decoupling, Go package layout, and security trust boundaries.
@@ -35,4 +35,5 @@ Read this file first, every session, before touching the codebase. It should be 
   - `SOFTWARE-ENGINEER/reports/FAULTLINE-2026-12-22-v01-single-binary-core-and-tui.md`
   - `SOFTWARE-ENGINEER/reports/FAULTLINE-2026-12-22-wave2-stateful-arazzo-and-teardown.md`
   - `SOFTWARE-ENGINEER/reports/FAULTLINE-2026-12-22-wave3-concurrency-idempotency-races.md`
+  - `SOFTWARE-ENGINEER/reports/FAULTLINE-2026-12-22-v02-wave4-baseline-and-exports.md`
 - Bug/issue log entries: none yet (prefix `FAULTLINE-`)
