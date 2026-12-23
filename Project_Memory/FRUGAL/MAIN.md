@@ -236,10 +236,36 @@ Terminal — not yet committed, see report
   browser UI and screenshotted it mid-flight — the Tool Lane and
   terminal pane showed real, non-fabricated per-tool progress and
   timing. Zero console errors.
-- Not yet done (deferred, explicit next steps if the user continues):
-  `fact_discovered` event emission so the Evidence Graph grows live
-  during a pass (step 3), the actual Hypothesis Engine with an LLM
-  copilot + dispatch-back-to-Coordinator round trip (step 4);
+- Committed (`27197d8` on `main`).
+
+**Phase 5 (step 3 of 4): Evidence Graph grows live during a running
+pass — not yet committed, see report
+`FRUGAL-2026-12-23-phase5-step3-live-evidence-facts.md`.**
+- `prober/adversarial_runner.py::execute_arsenal_item`'s `_run_single`
+  now emits an `on_telemetry({"kind": "fact_discovered", ...})` call for
+  each `finding`/`friction`/`surface` event a sub-tool produces, riding
+  the same `tool_events.jsonl` file and WebSocket channel step 2 already
+  built — no new delivery mechanism needed.
+- Frontend: a "Live facts · this pass" panel in `EvidenceView`, and a
+  decaying amber pulse on `EvidenceGraphPanel` nodes matching a recent
+  fact's tool ID (purely visual — the graph's authoritative
+  incident/open counts still only come from a full refetch on the
+  `incident` WS event, never from an unconfirmed live fact, so no number
+  shown can diverge from the ledger).
+- **Real bug found and fixed:** `POST /api/scout/probe/once` raised 422
+  whenever a pass reported `ok: false` (e.g. a timeout against the live
+  target during normal item rotation) — the same exit-code-is-a-result
+  class of bug already fixed for `/verify` and `/forge/upgrades/eval` in
+  Phase 3, never applied to `/probe/once` because earlier phases'
+  smoke tests always pinned a known-good `--item`. Fixed with
+  `tolerate_nonzero=True`. Full writeup:
+  `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-23-scout-probe-once-nonzero-exit-422.md`.
+- Verified via direct CLI test, raw WebSocket frame capture (bypassing
+  the UI), and a full browser screenshot of a real in-flight pass
+  against `hbca.tech` showing genuine facts and matching node pulses.
+- Not yet done (deferred, explicit next step if the user continues): the
+  actual Hypothesis Engine with an LLM copilot + dispatch-back-to-
+  Coordinator round trip (step 4, the last step of the plan);
   `frugal probe start`'s continuous loop still has no live telemetry
   path; `tool_events.jsonl` has no rotation (same open question as
   `probe_runs.jsonl` since Phase 1).
