@@ -134,6 +134,52 @@ on `main`, 2026-12-23).**
   `prober/adversarial_runner.py`'s chain-step loop itself, deferred as
   riskier core-runner surgery not justified yet.
 
+**Phase 4: Forge web UI — Upgrade Queue, Candidate Diff Viewer, IEM
+Scorecard, dual-gated deploy/rollback (not yet committed — see report
+`FRUGAL-2026-12-23-phase4-forge-web-ui.md`).**
+- Scout/Forge mode switcher in `App.tsx` (critical/red accent for Forge
+  vs. signal/amber for Scout — Forge touches live tools, the color
+  reinforces that it's the riskier side).
+- `api/forge.py` gained five read-only routes reading straight off disk
+  (no CLI listing commands exist for these): `GET /candidates`,
+  `GET /candidates/{id}` (diff + verdict), `GET /verdicts`,
+  `GET /verdicts/{id}`, `GET /deployments`.
+- **Real bug found and fixed (before any live call):** `approve`/
+  `deploy`/`rollback` CLI subcommands don't accept `--json` at all —
+  `cli_bridge.run_cli()`'s default auto-append would have broken all
+  three. Added `_call_text()` (`json_output=False`) for these three
+  routes. Caught by testing the CLI directly via `uv run frugal <cmd>
+  --json` before writing any frontend code against these endpoints.
+- **Real bug found and fixed:** `cmd_approve`'s `args.by or
+  getpass.getuser()` silently substitutes the server's OS username for a
+  blank `--by`, since the interactive confirmation that makes this safe
+  for a human is unreachable from the API's non-TTY subprocess call.
+  Full writeup:
+  `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-23-forge-api-approve-blank-approver-fallback.md`.
+- **Real bug found and fixed:** `get_candidate_diff` (single-candidate
+  detail route) omitted the `latest_verdict` annotation that
+  `list_candidates` computed, so the candidate drawer showed "no verdict"
+  for already-evaluated candidates. Extracted a shared
+  `_verdict_by_candidate()` helper used by both routes. Full writeup:
+  `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-23-forge-candidate-detail-missing-latest-verdict.md`.
+- `_safe_id()` path-traversal guard (`^[A-Za-z0-9_-]+$`) applied to every
+  candidate/verdict/deploy ID used to build a filesystem path, plus a
+  `config.ROOT`-containment check on the diff endpoint's file reads.
+- Frontend: `DiffView` (colored unified-diff), `IemScorecard` (per-gate
+  pass/fail from the real evaluation record), `CandidateDrawer` (diff +
+  scorecard + dual-gated approve/deploy — the Approve button stays
+  disabled until the operator types a name, never auto-filled),
+  `UpgradesView`, `DeploymentsView` (with Rollback).
+- Verified via headless-Chromium screenshots (Playwright, installed
+  temporarily per the established session pattern, removed afterward):
+  real 31-candidate list, an already-deployed candidate's correctly
+  explained empty diff, an unapproved candidate's real diff + 4-gate
+  scorecard + disabled-until-named approval form, and the deployment
+  ledger with working Rollback. Zero console errors.
+- Not yet done: no durable audit trail for rejected/attempted approvals
+  (only successful ones land in `version_ledger.jsonl`); not yet
+  committed to git as of this memory update.
+
 ## What this project is
 Frugal actively probes authorized targets (gated by fail-closed `scope.json`) and defensive security tools, generates candidate improvements via isolated LLM agents (IGM), evaluates them deterministically against hash-sealed benchmarks inside `--network=none` Docker sandboxes (IEM), and deploys approved upgrades only after explicit human sign-off (`ADR-005`) to gitignored `live.py` / `arsenal/live/` siblings (`ADR-008`). Core pipeline and operator UI (`./frugal` btop-style curses TUI + `--repl` interactive REPL + subcommands) are stdlib-only Python, with Docker-backed external scanners and an isolated Docker lab for Suricata and Wazuh.
 
@@ -157,5 +203,5 @@ Frugal actively probes authorized targets (gated by fail-closed `scope.json`) an
 - Separation of duties is currently enforced by script boundaries and files, not PostgreSQL DB roles yet.
 
 ## Related
-- Bug/issue log entries: `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-03-auth-log-analyzer-ssh-routing.md`, `SOFTWARE-ENGINEER/Frontend_and_UI/FRUGAL-2026-12-21-tui-autocomplete-scrolling-and-concurrency-fixes.md`, `SOFTWARE-ENGINEER/DevOps_and_Infrastructure/FRUGAL-2026-12-21-sandbox-cap-drop-uid-permission-error.md`, `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-21-nuclei-60s-timeout-and-unbounded-sweep.md`, `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-21-cb-health-zero-and-permanent-stall.md`, `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-21-cb-infinite-cooldown-loop.md`, `SOFTWARE-ENGINEER/Frontend_and_UI/FRUGAL-2026-12-21-undefined-frugal-tui-color-constants.md`
-- Reports: `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-03-docker-tools-and-spin-test.md`, `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-21-textual-realtime-tui.md`, `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-21-live-only-tui-backend-wiring.md`, `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-21-nuclei-bounds-agent-reports-and-status-widget.md`, `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-21-braille-graph-cb-recovery-and-global-packaging.md`, `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-21-missing-image-clipboard-and-braille-graph-polish.md`, `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-21-opt-in-local-cli-ai-interpreter.md`, `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-21-action-first-cli-and-true-positive-verifier.md`, `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-21-decluttered-findings-first-tui.md`
+- Bug/issue log entries: `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-03-auth-log-analyzer-ssh-routing.md`, `SOFTWARE-ENGINEER/Frontend_and_UI/FRUGAL-2026-12-21-tui-autocomplete-scrolling-and-concurrency-fixes.md`, `SOFTWARE-ENGINEER/DevOps_and_Infrastructure/FRUGAL-2026-12-21-sandbox-cap-drop-uid-permission-error.md`, `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-21-nuclei-60s-timeout-and-unbounded-sweep.md`, `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-21-cb-health-zero-and-permanent-stall.md`, `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-21-cb-infinite-cooldown-loop.md`, `SOFTWARE-ENGINEER/Frontend_and_UI/FRUGAL-2026-12-21-undefined-frugal-tui-color-constants.md`, `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-23-forge-api-approve-blank-approver-fallback.md`, `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-23-forge-candidate-detail-missing-latest-verdict.md`
+- Reports: `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-03-docker-tools-and-spin-test.md`, `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-21-textual-realtime-tui.md`, `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-21-live-only-tui-backend-wiring.md`, `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-21-nuclei-bounds-agent-reports-and-status-widget.md`, `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-21-braille-graph-cb-recovery-and-global-packaging.md`, `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-21-missing-image-clipboard-and-braille-graph-polish.md`, `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-21-opt-in-local-cli-ai-interpreter.md`, `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-21-action-first-cli-and-true-positive-verifier.md`, `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-21-decluttered-findings-first-tui.md`, `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-23-v2-scout-forge-web-ui-pivot.md`, `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-23-phase4-forge-web-ui.md`
