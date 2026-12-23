@@ -263,12 +263,33 @@ pass — not yet committed, see report
 - Verified via direct CLI test, raw WebSocket frame capture (bypassing
   the UI), and a full browser screenshot of a real in-flight pass
   against `hbca.tech` showing genuine facts and matching node pulses.
+- Committed (`b042676` on `main`).
+
+**Phase 5 (mockup-inspired addition, between steps 3 and 4): elapsed-pass
+timer + real fact-count tab badges — not yet committed, see report
+`FRUGAL-2026-12-23-phase5-runbar-elapsed-and-tab-badges.md`.**
+- User shared a Gemini-generated mockup of the same pipeline concept and
+  asked to adopt its design. Compared every element against what Phase 5
+  steps 1-3 already matched, and explicitly declined to copy the
+  mockup's fabricated elements (CPU%, network rps, Docker container ID,
+  a numeric progress bar, placeholder CVE/log text) since none of that
+  is tracked by Frugal's runner and inventing it would break the
+  project's running practice of only ever showing real backend fields.
+- Built the two elements that had real backing data: an `elapsed MM:SS`
+  timer in the Run Bar (client-side wall clock since the pass started,
+  honestly presented as such), and real fact-count badges on the
+  Evidence/Hypotheses/Report tabs (open incidents, open friction
+  signals, verified-incident count — all from existing endpoints, no
+  new aggregate route).
+- A Kill Switch / Pause control from the mockup was raised as a separate
+  open question (needs the blocking CLI subprocess call made
+  cancellable) and explicitly deferred, not built.
 - Not yet done (deferred, explicit next step if the user continues): the
   actual Hypothesis Engine with an LLM copilot + dispatch-back-to-
-  Coordinator round trip (step 4, the last step of the plan);
+  Coordinator round trip (step 4, the last step of the original plan);
   `frugal probe start`'s continuous loop still has no live telemetry
   path; `tool_events.jsonl` has no rotation (same open question as
-  `probe_runs.jsonl` since Phase 1).
+  `probe_runs.jsonl` since Phase 1); a Kill Switch/Pause control.
 
 ## What this project is
 Frugal actively probes authorized targets (gated by fail-closed `scope.json`) and defensive security tools, generates candidate improvements via isolated LLM agents (IGM), evaluates them deterministically against hash-sealed benchmarks inside `--network=none` Docker sandboxes (IEM), and deploys approved upgrades only after explicit human sign-off (`ADR-005`) to gitignored `live.py` / `arsenal/live/` siblings (`ADR-008`). Core pipeline and operator UI (`./frugal` btop-style curses TUI + `--repl` interactive REPL + subcommands) are stdlib-only Python, with Docker-backed external scanners and an isolated Docker lab for Suricata and Wazuh.
