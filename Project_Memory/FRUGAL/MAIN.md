@@ -60,6 +60,46 @@ against real `hbca.tech` scope/incidents/arsenal/upgrades data via
   (by design — single-operator tool), no rate limiting on the API itself,
   `probe_runs.jsonl` has no rotation/retention policy yet.
 
+**Phase 2: Scout web UI scaffolded (committed `92d883c` on `main`,
+2026-12-23).** New `web/` — Vite + React + TypeScript + Tailwind v4 —
+with the 4 views from the product doc: Scope & target, Live cockpit,
+Evidence, Incidents (with a raw-evidence slide-in drawer). All wired to
+the live Phase 1 API; incidents and probe runs stream over `/api/events`
+without polling.
+- **Design direction** (consulted `Principal_Engineer/engineering-guides/
+  12. HCI.md` section 18 dashboard IA + the `frontend-design` skill):
+  dark operator-console aesthetic, not a SaaS-card kit — near-black
+  blue-leaning surfaces (`#0a0d12`), hairline borders instead of card
+  shadows, Space Grotesk (display) / IBM Plex Sans (UI) / IBM Plex Mono
+  (all data/IDs/evidence — a deliberate legibility-as-semantics rule).
+  Three status colors, each reserved for exactly one meaning rather than
+  one decorative accent (the brief's own named cliché to avoid): amber
+  `#e8a33d` = active/running, teal `#4fb0a8` = verified, red `#e2574c` =
+  circuit-open/critical. The one deliberate motion moment is an SVG sweep
+  arc (`SweepIndicator`) that only animates while a probe pass is
+  actually in flight — motion as ground truth, not decoration.
+- **Known gotcha, fixed before landing:** browsers cannot set a custom
+  header on a WebSocket handshake, so the `X-Frugal-Api-Key` convention
+  used everywhere else doesn't work for `/api/events` — it now takes the
+  key as a `?key=` query param instead, checked inline in
+  `api/events.py` rather than via the shared header dependency.
+- **Verification:** no Chrome extension was connected in this session, so
+  visual review used a one-off headless-Chromium (Playwright) screenshot
+  pass against the real running API/dev-server (real `hbca.tech`
+  scope/incidents/arsenal data) — Playwright was removed again afterward,
+  not kept as a project dependency. That pass caught and fixed two real
+  bugs: `Button` labels wrapping to two lines (missing
+  `whitespace-nowrap`), and the event-stream status pill reading as a red
+  "reconnecting" error on first paint before the WebSocket had ever
+  connected (now a neutral "connecting" state, tracked via an
+  `everConnected` ref in `useEvents`).
+- Not yet done: Evidence view only groups the incident ledger by target
+  (a real "Evidence Graph" linking probe A's output to probe B per the
+  product doc is Phase 3); no router (4 tabs via local state, not routes
+  — fine at this scale); no auth-key persistence UX beyond localStorage;
+  `probe once`'s target field doesn't yet validate against the scope
+  allowlist client-side (the backend already fails closed regardless).
+
 ## What this project is
 Frugal actively probes authorized targets (gated by fail-closed `scope.json`) and defensive security tools, generates candidate improvements via isolated LLM agents (IGM), evaluates them deterministically against hash-sealed benchmarks inside `--network=none` Docker sandboxes (IEM), and deploys approved upgrades only after explicit human sign-off (`ADR-005`) to gitignored `live.py` / `arsenal/live/` siblings (`ADR-008`). Core pipeline and operator UI (`./frugal` btop-style curses TUI + `--repl` interactive REPL + subcommands) are stdlib-only Python, with Docker-backed external scanners and an isolated Docker lab for Suricata and Wazuh.
 
