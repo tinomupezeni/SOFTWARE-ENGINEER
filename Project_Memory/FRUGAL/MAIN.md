@@ -34,10 +34,31 @@ against real `hbca.tech` scope/incidents/arsenal/upgrades data via
   was caught and fixed before ever landing on `main`.
 - Added `fastapi`/`uvicorn` as an optional `api` extra in `pyproject.toml`
   via `uv add --optional api`; `uv.lock` now tracked.
-- Not yet done: no auth/CORS, no `--target` validation beyond what the CLI
-  already enforces, `upgrades/eval` passes an empty string for `--eval`
-  when no request_id given (relies on the CLI's own "defaults to oldest
-  open request" behavior — not independently tested via the API yet).
+**Phase 1 gaps closed (committed `6833eeb` on `main`, 2026-12-23):**
+- `api/auth.py` — single-operator API key (generated at
+  `FRUGAL_CONFIG_DIR/api_token`, 0600; override via `FRUGAL_API_TOKEN`),
+  required via `X-Frugal-Api-Key` on every `/api/*` route except
+  `/api/health`. Wired as a router-level dependency in `api/main.py`,
+  which also covers the WebSocket route.
+- CORS restricted to `http://localhost*` / `http://127.0.0.1*` origins via
+  `allow_origin_regex` — verified a non-localhost `Origin` preflight gets
+  no `Access-Control-Allow-Origin` back.
+- `api/forge.py` `/upgrades/eval` was calling `upgrades --eval ""`, which
+  only worked because `cmd_upgrades` treats `""` as falsy the same as
+  `None` — fixed to call `igm eval` instead (the subcommand that actually
+  implements "default to oldest open request"); verified live against a
+  real open `UPGRADE_REQUEST`.
+- `api/scout.py` `probe once` outcomes now persist to a durable
+  `reports/probe_runs.jsonl` (`adversarial_runner`'s own per-run
+  `events.jsonl` lives in a temp dir and is discarded when the sandbox
+  exits) with a `GET /probe/runs` history endpoint; `api/events.py`'s
+  WebSocket now tails both `incidents.jsonl` and `probe_runs.jsonl`.
+- Requires `uvicorn[standard]` + `websockets` (added to the `api` extra)
+  for the WS route to work at all — bare `uvicorn` has no WS
+  implementation installed by default.
+- Still open (deferred to Phase 2+, not blocking): no per-user accounts
+  (by design — single-operator tool), no rate limiting on the API itself,
+  `probe_runs.jsonl` has no rotation/retention policy yet.
 
 ## What this project is
 Frugal actively probes authorized targets (gated by fail-closed `scope.json`) and defensive security tools, generates candidate improvements via isolated LLM agents (IGM), evaluates them deterministically against hash-sealed benchmarks inside `--network=none` Docker sandboxes (IEM), and deploys approved upgrades only after explicit human sign-off (`ADR-005`) to gitignored `live.py` / `arsenal/live/` siblings (`ADR-008`). Core pipeline and operator UI (`./frugal` btop-style curses TUI + `--repl` interactive REPL + subcommands) are stdlib-only Python, with Docker-backed external scanners and an isolated Docker lab for Suricata and Wazuh.
