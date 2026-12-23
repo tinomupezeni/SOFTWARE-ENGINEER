@@ -177,8 +177,40 @@ Scorecard, dual-gated deploy/rollback (not yet committed — see report
   scorecard + disabled-until-named approval form, and the deployment
   ledger with working Rollback. Zero console errors.
 - Not yet done: no durable audit trail for rejected/attempted approvals
-  (only successful ones land in `version_ledger.jsonl`); not yet
-  committed to git as of this memory update.
+  (only successful ones land in `version_ledger.jsonl`). Committed
+  (`4009278` on `main`).
+
+**Phase 5 (step 1 of a multi-step plan): Scout reskinned as a 4-stage
+pipeline — not yet committed, see report
+`FRUGAL-2026-12-23-phase5-scout-pipeline-reskin.md`.**
+- User pasted an external design proposal for a horizontal 4-stage Scout
+  pipeline (Coordinator w/ live terminal → Evidence Graph → Hypothesis
+  Engine → Verified Report) with a persistent Run Bar and a single
+  event bus. Assessed against the real data model before building:
+  Stages 2 and 4 already had real backing data; Stage 1's live terminal
+  and Stage 3's hypothesis engine both need backend work that doesn't
+  exist yet (per-tool stdout streaming, per-fact events, an LLM copilot
+  grounded in the graph).
+- Built step 1 only: pipeline-ordered Scout tabs (Scope & target kept
+  separate, then 1. Coordinator / 2. Evidence graph / 3. Hypotheses / 4.
+  Report), a new persistent `RunBar` (target, scope-lock, circuit
+  breaker, pass count, idle/in-flight), and an **honest placeholder**
+  for Stage 3 that explains what's missing and shows the one real
+  related dataset (open friction signals) under its actual name rather
+  than fabricating AI-hypothesis data.
+- **Real bug found and fixed:** `GET /api/scout/probe/status` had passed
+  through the CLI's `{"state": {...}}` wrapper unflattened since Phase
+  1 — every consumer expected the fields at the top level, so
+  `pass_count`/`circuit_open`/`last_target` silently showed `—`
+  everywhere, masked by `?? "—"` fallbacks. Caught by putting the new
+  `RunBar` next to the existing `CockpitView` panel and comparing their
+  numbers. Fixed by flattening `state` in the route. Full writeup:
+  `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-23-scout-probe-status-nested-state-shape.md`.
+- Not yet done (deferred, explicit next steps if the user continues):
+  runner-level per-tool live-stdout streaming (step 2), `fact_discovered`
+  event emission so the Evidence Graph grows live during a pass (step
+  3), the actual Hypothesis Engine with an LLM copilot + dispatch-back-
+  to-Coordinator round trip (step 4).
 
 ## What this project is
 Frugal actively probes authorized targets (gated by fail-closed `scope.json`) and defensive security tools, generates candidate improvements via isolated LLM agents (IGM), evaluates them deterministically against hash-sealed benchmarks inside `--network=none` Docker sandboxes (IEM), and deploys approved upgrades only after explicit human sign-off (`ADR-005`) to gitignored `live.py` / `arsenal/live/` siblings (`ADR-008`). Core pipeline and operator UI (`./frugal` btop-style curses TUI + `--repl` interactive REPL + subcommands) are stdlib-only Python, with Docker-backed external scanners and an isolated Docker lab for Suricata and Wazuh.
