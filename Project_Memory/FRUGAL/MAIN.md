@@ -93,12 +93,46 @@ without polling.
   "reconnecting" error on first paint before the WebSocket had ever
   connected (now a neutral "connecting" state, tracked via an
   `everConnected` ref in `useEvents`).
-- Not yet done: Evidence view only groups the incident ledger by target
-  (a real "Evidence Graph" linking probe A's output to probe B per the
-  product doc is Phase 3); no router (4 tabs via local state, not routes
-  — fine at this scale); no auth-key persistence UX beyond localStorage;
-  `probe once`'s target field doesn't yet validate against the scope
-  allowlist client-side (the backend already fails closed regardless).
+- Not yet done: no router (4 tabs via local state, not routes — fine at
+  this scale); no auth-key persistence UX beyond localStorage; `probe
+  once`'s target field doesn't yet validate against the scope allowlist
+  client-side (the backend already fails closed regardless).
+
+**Phase 3: Evidence Graph + verified-only reporting (committed `6fefac5`
+on `main`, 2026-12-23).**
+- `GET /api/scout/evidence/graph` — built from real data, not a mock:
+  nodes are arsenal tools, edges are the actual chain steps already
+  defined in `arsenal/*/chains/*.json` (e.g. `web-recon-to-header-audit`:
+  `http_endpoint_enum` discovers surfaces that feed `web-baseline-
+  headers`), each node annotated with how many incidents that `tool_id`
+  has actually produced in the ledger and at what severity. Tools with
+  findings but no defined chain show up under a separate "unchained"
+  list rather than being dropped.
+- **Real bug found and fixed:** `verify` and `igm eval` encode their
+  *result* (still-open, rejected) in the process exit code — which the
+  Phase 1 `run_cli` bridge treated as a call failure (422) for any
+  non-"all clear" outcome, i.e. the common case. Added a
+  `tolerate_nonzero` flag to `cli_bridge.run_cli`, applied to
+  `/scout/verify(/{id})` and `/forge/upgrades/eval`. This had been latent
+  since Phase 1 (only ever tested with an approved-verdict happy path).
+- Incidents view: "Verify all open" bulk action with a FIXED/STILL
+  OPEN/REGRESSED summary, per-incident "Verify now" in the drawer, and a
+  verified-at column/badge driven by the ledger's own
+  `last_verified_at` field (not a cosmetic label).
+- **Second real bug found and fixed:** `useEvents` opened the WebSocket
+  on mount, before the key gate — logging a 403 and wasting ~3s before
+  the first real retry picked up the entered key. Now takes an `enabled`
+  param gated on the key gate being satisfied.
+- Verification: same headless-Chromium (Playwright) approach as Phase
+  2 — installed, used to screenshot the graph panel and a live "Verify
+  all open" run against the real `hbca.tech` ledger (confirmed
+  `last_seen`/verified state actually changed), then removed again, not
+  kept as a dependency.
+- Not yet done: the graph is tool-level topology + aggregate counts, not
+  a per-run trace (which specific probe pass's surfaces fed which
+  specific finding) — that would need instrumenting
+  `prober/adversarial_runner.py`'s chain-step loop itself, deferred as
+  riskier core-runner surgery not justified yet.
 
 ## What this project is
 Frugal actively probes authorized targets (gated by fail-closed `scope.json`) and defensive security tools, generates candidate improvements via isolated LLM agents (IGM), evaluates them deterministically against hash-sealed benchmarks inside `--network=none` Docker sandboxes (IEM), and deploys approved upgrades only after explicit human sign-off (`ADR-005`) to gitignored `live.py` / `arsenal/live/` siblings (`ADR-008`). Core pipeline and operator UI (`./frugal` btop-style curses TUI + `--repl` interactive REPL + subcommands) are stdlib-only Python, with Docker-backed external scanners and an isolated Docker lab for Suricata and Wazuh.
