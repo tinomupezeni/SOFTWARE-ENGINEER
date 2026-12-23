@@ -1,8 +1,43 @@
 # FRUGAL — Memory Index
 
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-23
 **Project repo:** `/home/shadowe/Projects/Frugal`
 **One-line what-it-is:** AI-driven cybersecurity defense system with recursive, tool-level self-improvement under strict separation of duties (Prober -> IGM -> IEM -> Human Approval -> Deploy Actor).
+
+## v2 direction (accepted 2026-12-23, Phase 1 backend scaffolded)
+Product is pivoting from the TUI to a **local-first web UI** (FastAPI
+backend + React/TS frontend), split into two named modes:
+- **Scout** — offensive probing, evidence graph, verified incident
+  reporting. Wraps existing `prober/`, `arsenal/`, `reporter/`.
+- **Forge** — sandboxed self-improvement (the IGM/IEM/deploy pipeline).
+  Wraps existing `igm/`, `iem/`, `deploy_actor/`.
+The backend API is the sole trust boundary (scope enforcement, `live.py`
+writes, human-approval records) — neither the UI nor an AI agent can
+bypass it. Existing CLI/TUI stays in place until the web UI reaches
+parity; this is a phased addition, not a rewrite. Full rationale and
+roadmap: `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-23-v2-scout-forge-web-ui-pivot.md`.
+
+**Phase 1 backend (committed `d08fd64` on `main`):** new `api/` package —
+`api/main.py` (FastAPI app, binds localhost, no auth yet — single-operator
+trust model same as the CLI), `api/scout.py` (target/arsenal/scan/verify/
+incidents/report/probe routes), `api/forge.py` (upgrades/approve/deploy/
+rollback routes), `api/events.py` (WebSocket tailing `incidents.jsonl`),
+`api/cli_bridge.py` (runs the installed `frugal` console script as a
+subprocess per request and parses its `--json` output). Live-verified
+against real `hbca.tech` scope/incidents/arsenal/upgrades data via
+`uvicorn api.main:app`.
+- **Known gotcha:** the bridge must invoke the installed `frugal` console
+  script, not `python -m cli.main` — the latter produces silent empty
+  stdout (a `sys.modules` double-import conflict between `cli/__init__.py`
+  importing `.main` and running it as `__main__`). Documented in
+  `api/cli_bridge.py`; not yet filed as a separate bug-log entry since it
+  was caught and fixed before ever landing on `main`.
+- Added `fastapi`/`uvicorn` as an optional `api` extra in `pyproject.toml`
+  via `uv add --optional api`; `uv.lock` now tracked.
+- Not yet done: no auth/CORS, no `--target` validation beyond what the CLI
+  already enforces, `upgrades/eval` passes an empty string for `--eval`
+  when no request_id given (relies on the CLI's own "defaults to oldest
+  open request" behavior — not independently tested via the API yet).
 
 ## What this project is
 Frugal actively probes authorized targets (gated by fail-closed `scope.json`) and defensive security tools, generates candidate improvements via isolated LLM agents (IGM), evaluates them deterministically against hash-sealed benchmarks inside `--network=none` Docker sandboxes (IEM), and deploys approved upgrades only after explicit human sign-off (`ADR-005`) to gitignored `live.py` / `arsenal/live/` siblings (`ADR-008`). Core pipeline and operator UI (`./frugal` btop-style curses TUI + `--repl` interactive REPL + subcommands) are stdlib-only Python, with Docker-backed external scanners and an isolated Docker lab for Suricata and Wazuh.
