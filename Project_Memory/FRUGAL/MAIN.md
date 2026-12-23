@@ -334,16 +334,36 @@ timer + real fact-count tab badges — not yet committed, see report
   passed, no regressions — existing executor test fakes already accepted
   `**kwargs`), and a browser screenshot showing real tool stdout live in
   the Coordinator's terminal.
-- **Step 2 (not started):** per-task container identity + a working
-  Kill Switch — containers aren't tracked individually by task_id for
-  independent kill/pause today, only a random name suffix used for
-  cleanup-on-timeout. This is the prerequisite for making the
-  Coordinator's currently-disabled Kill switch button functional.
-- **Step 3 (not started):** `raw_ref` on `fact_discovered` events
-  (pointer back to the exact source line/file) + an explicit
-  one-manifest-plus-one-normalizer-function seam for adding a new tool
-  (arsenal items are already typed via `arsenal/registry.py`, but not in
-  this exact shape).
+- **Step 2 (done, `aca2b43` on `main`):** a working Kill Switch. Frugal
+  only ever runs one pass at a time by design, so no per-task run_id
+  tracking was needed — `api/cli_bridge.py::run_cli_killable` launches
+  `probe once` via `Popen(start_new_session=True)` and tracks it in a
+  single module-level slot; `kill_active_pass()` SIGTERMs (then
+  SIGKILLs) the whole process group AND separately `docker rm -f`s
+  every `frugal-sbx-*` container, since killing the local process tree
+  does not by itself stop a container already handed to the Docker
+  daemon. New `POST /api/scout/probe/kill`; RunBar's Kill switch is now
+  enabled while a pass is active. Verified with an isolated kill test
+  against a deliberately long-running process (confirmed actually
+  terminated, not just marked) and a real browser pass+kill showing
+  "Pass stopped via kill switch." in Pass history.
+- **Step 3 (done, `3765f60` on `main`):** `raw_ref` on finding-type
+  `fact_discovered` events — `tool_events.jsonl#run=<id>&tool=<id>&line=<n>`,
+  computed from each finding's position within the tool's own stdout
+  (same order step 1's streaming wrote it), threaded via a new `run_id`
+  param through `execute_arsenal_item`/`run_probe_pass`. Verified
+  directly: a real "Missing HSTS header" finding's raw_ref pointed at
+  the exact `ALERT: [missing_hsts] ...` line it was parsed from.
+  Friction/surface/probe-type facts correctly carry no raw_ref (not
+  line-derived). The proposal's other step-3 ask — a formal
+  manifest.yaml + parse_line() adapter seam per tool — was checked
+  against the code and found to already exist in equivalent form
+  (typed `arsenal/registry.py` + `tools/registry.py` + the shared
+  "ALERT: ..." stdout convention every wrapper already follows); left
+  as-is rather than restructured to match different nomenclature with
+  no functional gap behind it. See
+  `FRUGAL-2026-12-23-coordinator-step2-3-killswitch-and-rawref.md`.
+  Full test suite (98 passed) confirmed after both steps.
 
 ## What this project is
 Frugal actively probes authorized targets (gated by fail-closed `scope.json`) and defensive security tools, generates candidate improvements via isolated LLM agents (IGM), evaluates them deterministically against hash-sealed benchmarks inside `--network=none` Docker sandboxes (IEM), and deploys approved upgrades only after explicit human sign-off (`ADR-005`) to gitignored `live.py` / `arsenal/live/` siblings (`ADR-008`). Core pipeline and operator UI (`./frugal` btop-style curses TUI + `--repl` interactive REPL + subcommands) are stdlib-only Python, with Docker-backed external scanners and an isolated Docker lab for Suricata and Wazuh.
