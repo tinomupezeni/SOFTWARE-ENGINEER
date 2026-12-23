@@ -300,6 +300,51 @@ timer + real fact-count tab badges — not yet committed, see report
   path; `tool_events.jsonl` has no rotation (same open question as
   `probe_runs.jsonl` since Phase 1); a Kill Switch/Pause control.
 
+**Coordinator rebuild (user-proposed hardened execution-engine design,
+3-step plan) — step 1 committed (`127c781` on `main`), see report
+`FRUGAL-2026-12-23-coordinator-step1-real-stdout-streaming.md`:**
+- User pasted a design doc for a typed, containerized "Tool Coordinator"
+  (5-stage lifecycle, unified `tool_lifecycle`/`tool_stdout`/
+  `fact_discovered`/`circuit_breaker` event schema, per-tool normalizer
+  adapters). Checked it against the real code first: fail-closed scope
+  gating, the CLOSED/OPEN/cooldown circuit breaker, and
+  `sandbox/runner.py`'s hardened `docker run` flags (`--cap-drop=ALL
+  --read-only --pids-limit --cpus --memory --tmpfs --network=none`
+  unless scope-approved) already matched the proposal closely. The one
+  real gap, and what step 1 fixed: nothing actually streamed — the
+  "Live Terminal" only ever showed synthetic status strings, because
+  `sandbox/runner.py` used a blocking `subprocess.run(capture_output=True)`
+  and the outer `adversarial_runner.py` subprocess call did too.
+- **Step 1 (done):** `sandbox/runner.py::run_docker_tool` and
+  `run_python_in_sandbox` gained an `on_line` callback (`Popen` + one
+  daemon thread per stdout/stderr stream) tailing output live;
+  `adversarial_runner.py` got an equivalent `_run_subprocess_streaming`
+  for the outer tool-wrapper hop (arsenal tools run as a two-hop chain:
+  adversarial_runner spawns a Python wrapper script, which itself calls
+  `run_docker_tool` — both hops needed streaming, not just one). Threaded
+  through `execute_arsenal_item`/`_run_single`/both default executors/
+  `run_probe_pass`/the CLI's tool-event emitters, same pattern as the
+  existing `on_event`/`on_step`/`on_telemetry` callbacks. The 4
+  docker-backed tool wrappers (nuclei, gitleaks, semgrep, trivy) now
+  forward their container's raw lines to their own stdout immediately.
+  New `tool_stdout` event kind (tagged by `tool_id`) rides the same
+  `tool_events.jsonl`/WebSocket channel Phase 5 steps 2-3 built. Verified
+  via a direct CLI pass (genuine `web-headers-tls` banner/ALERT lines in
+  `tool_events.jsonl`, not just synthetic markers), full test suite (98
+  passed, no regressions — existing executor test fakes already accepted
+  `**kwargs`), and a browser screenshot showing real tool stdout live in
+  the Coordinator's terminal.
+- **Step 2 (not started):** per-task container identity + a working
+  Kill Switch — containers aren't tracked individually by task_id for
+  independent kill/pause today, only a random name suffix used for
+  cleanup-on-timeout. This is the prerequisite for making the
+  Coordinator's currently-disabled Kill switch button functional.
+- **Step 3 (not started):** `raw_ref` on `fact_discovered` events
+  (pointer back to the exact source line/file) + an explicit
+  one-manifest-plus-one-normalizer-function seam for adding a new tool
+  (arsenal items are already typed via `arsenal/registry.py`, but not in
+  this exact shape).
+
 ## What this project is
 Frugal actively probes authorized targets (gated by fail-closed `scope.json`) and defensive security tools, generates candidate improvements via isolated LLM agents (IGM), evaluates them deterministically against hash-sealed benchmarks inside `--network=none` Docker sandboxes (IEM), and deploys approved upgrades only after explicit human sign-off (`ADR-005`) to gitignored `live.py` / `arsenal/live/` siblings (`ADR-008`). Core pipeline and operator UI (`./frugal` btop-style curses TUI + `--repl` interactive REPL + subcommands) are stdlib-only Python, with Docker-backed external scanners and an isolated Docker lab for Suricata and Wazuh.
 
