@@ -206,11 +206,43 @@ pipeline — not yet committed, see report
   `RunBar` next to the existing `CockpitView` panel and comparing their
   numbers. Fixed by flattening `state` in the route. Full writeup:
   `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-23-scout-probe-status-nested-state-shape.md`.
+- Committed (`96e16d6` on `main`).
+
+**Phase 5 (step 2 of 4): live per-tool telemetry — Tool Lanes + Live
+Terminal — not yet committed, see report
+`FRUGAL-2026-12-23-phase5-step2-live-tool-telemetry.md`.**
+- Replaced step 1's "not wired yet" Coordinator note with real live
+  telemetry. Turned out `prober/adversarial_runner.py` and
+  `orchestrator/probe_loop.py` already had `on_event`/`on_step`/
+  `on_telemetry` callback hooks at exactly the right points (tool start,
+  tool done, health) — only used by the Textual TUI's live mode, never
+  wired up by the CLI's one-shot `probe once` command the web API
+  drives. So the "riskier core-runner surgery" flagged as deferred in
+  Phase 3 and Phase 5 step 1 turned out not to be runner surgery at all
+  — just CLI-layer wiring of hooks that already existed.
+- New `config.TOOL_EVENTS_FILE` (`reports/tool_events.jsonl`),
+  `cli/commands_probe.py::_make_tool_event_emitters()` appends each
+  `on_event`/`on_telemetry` call to it tagged with a per-pass `run_id`,
+  `GET /api/scout/probe/tool-events` for scrollback, and the existing
+  `api/events.py` WebSocket tailer extended to stream this file live
+  the same way it already streams incidents/probe-runs.
+- Frontend: `ToolCoordinator` component (Tool Lanes strip derived from
+  `tool_start`/`tool_done` events + a scrolling monospace Live Terminal
+  from `log` events), fed by a new `toolEvents` accumulator in
+  `App.tsx` kept separate from the single-slot `lastIncident` state
+  (a pass can emit many tool events in quick succession that a
+  single-value slot would drop).
+- Verified live: ran a real pass against `hbca.tech` through the
+  browser UI and screenshotted it mid-flight — the Tool Lane and
+  terminal pane showed real, non-fabricated per-tool progress and
+  timing. Zero console errors.
 - Not yet done (deferred, explicit next steps if the user continues):
-  runner-level per-tool live-stdout streaming (step 2), `fact_discovered`
-  event emission so the Evidence Graph grows live during a pass (step
-  3), the actual Hypothesis Engine with an LLM copilot + dispatch-back-
-  to-Coordinator round trip (step 4).
+  `fact_discovered` event emission so the Evidence Graph grows live
+  during a pass (step 3), the actual Hypothesis Engine with an LLM
+  copilot + dispatch-back-to-Coordinator round trip (step 4);
+  `frugal probe start`'s continuous loop still has no live telemetry
+  path; `tool_events.jsonl` has no rotation (same open question as
+  `probe_runs.jsonl` since Phase 1).
 
 ## What this project is
 Frugal actively probes authorized targets (gated by fail-closed `scope.json`) and defensive security tools, generates candidate improvements via isolated LLM agents (IGM), evaluates them deterministically against hash-sealed benchmarks inside `--network=none` Docker sandboxes (IEM), and deploys approved upgrades only after explicit human sign-off (`ADR-005`) to gitignored `live.py` / `arsenal/live/` siblings (`ADR-008`). Core pipeline and operator UI (`./frugal` btop-style curses TUI + `--repl` interactive REPL + subcommands) are stdlib-only Python, with Docker-backed external scanners and an isolated Docker lab for Suricata and Wazuh.
