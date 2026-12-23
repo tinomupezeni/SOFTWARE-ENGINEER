@@ -281,9 +281,18 @@ timer + real fact-count tab badges — not yet committed, see report
   Evidence/Hypotheses/Report tabs (open incidents, open friction
   signals, verified-incident count — all from existing endpoints, no
   new aggregate route).
-- A Kill Switch / Pause control from the mockup was raised as a separate
-  open question (needs the blocking CLI subprocess call made
-  cancellable) and explicitly deferred, not built.
+- User then clarified they wanted the mockup's actual layout/design
+  adopted wholesale, not just those two data points — see follow-up
+  report `FRUGAL-2026-12-23-phase5-mockup-layout-adoption.md`: pipeline
+  stepper restyled as chevron-linked stages with an accent bar, Run Bar
+  gained a copy-target control/lock icon/"circuit breaker: nominal"
+  text, Tool Lanes became per-tool cards (status, live duration, real
+  facts-emitted count, indeterminate progress bar), Live Terminal
+  gained the "stdout/stderr — tool @ target" subheader + line count +
+  outcome-colorized log lines. A Kill switch button is now present but
+  disabled with a tooltip explaining cancellation isn't wired — CPU%,
+  network rps, Docker container ID, and a real numeric progress percent
+  remain excluded (not tracked by the runner).
 - Not yet done (deferred, explicit next step if the user continues): the
   actual Hypothesis Engine with an LLM copilot + dispatch-back-to-
   Coordinator round trip (step 4, the last step of the original plan);
