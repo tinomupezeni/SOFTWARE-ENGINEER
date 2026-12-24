@@ -4,10 +4,10 @@
 **Project:** HBEC
 **Environment:** Production (Admin service, `system_settings`)
 **Severity:** High
-**Status:** Workaround Applied (posted as a PR review comment, not fixed directly — see note below)
+**Status:** Investigating (reported on PR #187; nothing has been fixed or mitigated)
 
 ## Note on disposition
-On closer reading, `apps/model_settings/crypto.py`'s own docstring already distinguishes this scope from the real-provider-key Fernet encryption ("Distinct from apps.system_settings's own ad-hoc XOR cipher... isn't Fernet/AES-GCM") — so this is a known, deliberate scoping decision by whoever wrote it, not an unnoticed bug. Per this session's instruction (fix mechanical bugs directly, leave architectural/owner decisions as PR review rather than silently rewriting), this was posted as a review comment on PR #187 recommending migration to the same Fernet pattern already in `model_settings/crypto.py`, rather than fixed in this session. Left open here as a tracked risk pending the owner's decision on timing.
+`apps/model_settings/crypto.py` describes this cipher as separate and ad hoc, so it is known. Whether it was a deliberate choice is not recorded. It predates PR #187, and replacing it means re-encrypting live gateway keys, so it was reported on the PR for the owner to decide, not fixed.
 
 ## Summary
 PR #187 ("Release: payment settings, marking, scanned papers, missing answers and private leaderboards") hardens the save path for payment secrets ("never store a payment secret unencrypted") but the underlying primitive it relies on, in `ADMIN/adminBackend/apps/system_settings/views.py`, is not actual encryption: it derives a keystream as `SHA256(key‖block_idx)` and XORs it against the plaintext, base64-wrapping the result, with no IV/nonce. This predates PR #187; the PR adds enforcement around it without fixing it, which is notable because the PR explicitly markets itself as closing payment-secret-storage gaps.
@@ -45,7 +45,7 @@ Hand-rolled cryptography is exactly the kind of defect static secret-scanners do
 ## Solution
 
 ### Immediate Fix
-Not yet applied — flagged as a blocker on PR #187, pending owner decision (fix before merge, or file a dated remediation commitment per the engineering-guide's deviation process and accept short-term risk).
+Not applied. Reported on PR #187, pending owner decision (fix before merge, or file a dated remediation commitment per the engineering-guide's deviation process and accept short-term risk).
 
 ### Long-term Fix
 Replace `encrypt_value`/`decrypt_value` with `cryptography.fernet.Fernet` (authenticated encryption, random nonce per value) or AES-GCM with a per-value random nonce; rotate all currently-stored payment secrets afterward since they were encrypted under the weak scheme.
