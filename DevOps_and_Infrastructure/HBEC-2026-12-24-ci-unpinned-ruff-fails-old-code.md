@@ -4,7 +4,7 @@
 **Project:** HBEC
 **Environment:** GitHub Actions, `restk-solutions/HBEC`
 **Severity:** Medium
-**Status:** Investigating (lines fixed in PRs #189 and #190; ruff still not pinned)
+**Status:** Investigating (lines fixed in PRs #189 and #190; version pinned in PR #191, not merged)
 
 ## Summary
 The first CI runs since 2026-10-05 failed at the lint step on two lines the PRs had not touched.
@@ -36,7 +36,7 @@ Compared how each job installs ruff.
 `pip install ... ruff` with no version in two CI jobs.
 
 ## Prevention / Rule
-**Guardrail:** None yet; pin ruff to one version in `ci.yml` and pre-commit.
+**Guardrail:** `RUFF_VERSION` in `ci.yml` (PR #191). Pre-commit still uses 0.8.6.
 
 A new ruff release can otherwise fail any PR at any time.
 
@@ -46,7 +46,7 @@ A new ruff release can otherwise fail any PR at any time.
 Corrected the two lines.
 
 ### Long-term Fix
-Pin ruff in both jobs.
+PR #191 pins 0.17.8 in the student, Admin and harness jobs.
 
 ## Related Issues
 - None

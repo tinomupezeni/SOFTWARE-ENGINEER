@@ -4,7 +4,7 @@
 **Project:** HBEC
 **Environment:** `experimental` and `master` (`df4069357`); production not checked
 **Severity:** High
-**Status:** Investigating (fixed in PR #190, not merged)
+**Status:** Investigating (fixed on `experimental` by PR #190; not on `master` or deployed)
 
 ## Summary
 Admin lets a code be limited, but nothing increased `usedCount`, so a limited code worked for everyone. A 100% code activates a plan without payment.

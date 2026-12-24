@@ -4,7 +4,7 @@
 **Project:** HBEC
 **Environment:** `experimental` and `master` (`df4069357`); production not checked
 **Severity:** Critical
-**Status:** Investigating (fixed in PR #190, not merged)
+**Status:** Investigating (fixed on `experimental` by PR #190; not on `master` or deployed)
 
 ## Summary
 Three payment paths read a database record after `commit()`, which raises `MissingGreenlet` in async SQLAlchemy. No Paynow payment could start.

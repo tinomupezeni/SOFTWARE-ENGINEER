@@ -3,7 +3,7 @@
 **Date:** 2026-12-24
 **Project:** HBEC
 **Type:** Feature
-**Status:** Completed (PRs #189 and #190 awaiting review; not deployed)
+**Status:** Completed (PRs #189 and #190 merged to `experimental`; not released or deployed)
 
 ## Summary
 Built the two jobs the owner left on PR #179: a command that moves families to their right plan, and promo code limits that work.

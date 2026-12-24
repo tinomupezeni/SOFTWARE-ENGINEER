@@ -4,7 +4,7 @@
 **Project:** HBEC
 **Environment:** `experimental` and `master` (`df4069357`); production not checked
 **Severity:** High
-**Status:** Investigating (fixed in PR #189, not merged)
+**Status:** Investigating (fixed on `experimental` by PR #189; not on `master` or deployed)
 
 ## Summary
 When Payments could not read Admin's family plans, resizing a family moved it to Individual. The student backend also ignored a refused resize.
