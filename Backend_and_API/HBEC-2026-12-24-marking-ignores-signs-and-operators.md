@@ -4,7 +4,7 @@
 **Project:** HBEC
 **Environment:** Pre-production (release PR #187, `experimental`)
 **Severity:** High
-**Status:** Investigating (fixed in PR #188, not merged)
+**Status:** Resolved (PR #188, merged to `master` 2026-12-24 as `df4069357`; not yet deployed)
 
 ## Summary
 The `stated_answer` matcher compared words only, so signs, operators and decimal points were dropped. A point paid by code never reaches the AI judge, so nothing later corrected it.

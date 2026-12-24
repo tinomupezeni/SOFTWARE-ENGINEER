@@ -4,7 +4,7 @@
 **Project:** HBEC
 **Environment:** Pre-production (release PR #187, `experimental`)
 **Severity:** High
-**Status:** Investigating (fixed in PR #188, not merged)
+**Status:** Resolved (PR #188, merged to `master` 2026-12-24 as `df4069357`; not yet deployed)
 
 ## Summary
 With `zbMode` unset, Payments used ZB's sandbox both to start a payment and to confirm a paid webhook. A sandbox confirmation then activated a real plan.

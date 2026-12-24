@@ -4,7 +4,7 @@
 **Project:** HBEC
 **Environment:** Pre-production (release PR #187, `experimental`)
 **Severity:** High
-**Status:** Investigating (fixed in PR #188, not merged)
+**Status:** Resolved (PR #188, merged to `master` 2026-12-24 as `df4069357`; not yet deployed)
 
 ## Summary
 Payments now signs its call for Admin's payment settings, but no compose file passed it the key. After deploy it would have used built-in prices while the student backend used Admin's.
