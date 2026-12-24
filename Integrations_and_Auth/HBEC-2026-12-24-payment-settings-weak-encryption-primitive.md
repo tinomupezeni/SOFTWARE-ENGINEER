@@ -4,7 +4,10 @@
 **Project:** HBEC
 **Environment:** Production (Admin service, `system_settings`)
 **Severity:** High
-**Status:** Investigating (found during code review of open PR #187, not yet fixed)
+**Status:** Workaround Applied (posted as a PR review comment, not fixed directly — see note below)
+
+## Note on disposition
+On closer reading, `apps/model_settings/crypto.py`'s own docstring already distinguishes this scope from the real-provider-key Fernet encryption ("Distinct from apps.system_settings's own ad-hoc XOR cipher... isn't Fernet/AES-GCM") — so this is a known, deliberate scoping decision by whoever wrote it, not an unnoticed bug. Per this session's instruction (fix mechanical bugs directly, leave architectural/owner decisions as PR review rather than silently rewriting), this was posted as a review comment on PR #187 recommending migration to the same Fernet pattern already in `model_settings/crypto.py`, rather than fixed in this session. Left open here as a tracked risk pending the owner's decision on timing.
 
 ## Summary
 PR #187 ("Release: payment settings, marking, scanned papers, missing answers and private leaderboards") hardens the save path for payment secrets ("never store a payment secret unencrypted") but the underlying primitive it relies on, in `ADMIN/adminBackend/apps/system_settings/views.py`, is not actual encryption: it derives a keystream as `SHA256(key‖block_idx)` and XORs it against the plaintext, base64-wrapping the result, with no IV/nonce. This predates PR #187; the PR adds enforcement around it without fixing it, which is notable because the PR explicitly markets itself as closing payment-secret-storage gaps.
