@@ -3,7 +3,7 @@
 **Date:** 2026-12-25
 **Project:** TESC
 **Type:** Refactor / Design System Overhaul
-**Status:** Completed (local build & tests verified; not yet deployed to staging/prod)
+**Status:** Completed & Deployed to Idle Color `green` (staging) — awaiting visual review before cutover to `blue`/prod
 
 ## Summary
 Completed a full-scope **Institutional Editorial** UI/UX overhaul across both the National Superadmin portal (`frontend/`) and the Institution portal (`inst/`), guided by the `design-like-damien` and `lovable` design skills while preserving 100% of ZCHPC / ScalarEye branding (`ScalarEyeLogo`), API integrations, routing, RBAC permissions, `useTerminology` logic, `CurrentEnrollmentBanner` wiring, and existing unit tests.
@@ -25,9 +25,8 @@ After installing and committing the `lovable` and `design-like-damien` skills in
 - All 56 remaining pages and modules across both portals (9 `frontend` student/cohort pages, 23 `frontend` core/innovation/mobility/analytics/system pages & modules, 9 `inst` student/cohort pages, 15 `inst` core/operations/reporting/system pages).
 
 **Excluded:**
-- Deployment to `tesc-staging` or `tesc-prod` (local working tree only, awaiting review).
+- Deployment to `tesc-staging` (`green` idle color) completed at `55331b4`; **cutover to active production (`blue`) has NOT been executed**.
 - Backend API / schema / routing / business logic changes.
-- Git commits inside `/home/shadowe/Projects/TESC` (kept uncommitted alongside pre-existing `CurrentEnrollmentBanner` work).
 
 ## Method
 Executed in 6 ordered phases (component-first per `design-like-damien` and `lovable`):
@@ -49,8 +48,9 @@ Executed in 6 ordered phases (component-first per `design-like-damien` and `lova
   - `inst/src/pages` hardcoded hits: `53 → 0`.
 
 ## Changes Made
-In `/home/shadowe/Projects/TESC` (110 tracked files modified + 6 new files, `3,804 insertions / 3,245 deletions`):
+In `/home/shadowe/Projects/TESC` — committed and pushed on branch `feat/institutional-editorial-ui` at **`55331b4`** (116 files changed, `4,222 insertions / 3,255 deletions`; `.sha_green` left untracked; pushed via HTTPS because SSH `git@github.com` returned permission denied locally):
 - New shared files:
+  - `frontend/src/components/common/CurrentEnrollmentBanner.tsx` (previously untracked, committed with the 6 pages wiring it)
   - `frontend/src/components/common/PageHeader.tsx`
   - `frontend/src/components/layout/AuthShell.tsx`
   - `inst/src/components/common/PageHeader.tsx`
@@ -58,16 +58,24 @@ In `/home/shadowe/Projects/TESC` (110 tracked files modified + 6 new files, `3,8
   - `inst/src/components/theme-provider.tsx`
 - Updated token/config files: `frontend/index.html`, `inst/index.html`, `frontend/src/index.css`, `inst/src/index.css`, `frontend/tailwind.config.ts`, `inst/tailwind.config.ts`, `inst/src/App.tsx`.
 - Updated primitives, layouts, auth pages, dashboards, alerts, and all 56 remaining pages/modules across both portals.
+- **Deployed to idle color (`green`) on `tesc-prod` (`10.50.200.35`):** checked out detached `55331b4` and ran `COMPOSE_PROJECT_NAME=tesc-main MIGRATION_BASE_SHA=c92dae1 bash scripts/bluegreen-deploy.sh` (passed `compose-color check` and `expand/contract gate`, rebuilt all 4 `green` containers at `55331b4`, recorded `.sha_green=55331b4`, left `active_color=blue` untouched).
 
 ## Verification
 - **Static check:** `grep -rn "hsl(var(" frontend/src inst/src` → `0` matches.
-- **`frontend/` build & tests:** `npm run build` passed (`✓ built in 46.87s`, `dist/assets/index-BpzXa33Y.css` 92.25 kB, `dist/assets/index-CuAL8sbD.js` 1,809.34 kB); `npm test` passed **5/5 test files, 12/12 tests**.
-- **`inst/` build & tests:** `npm run build` passed (`✓ built in 45.17s`, `dist/assets/index-jba4wXeM.css` 100.72 kB, `dist/assets/index-BGV1f3tz.js` 1,803.11 kB); `npm test` passed **9/9 test files, 40/40 tests**.
-- *(Note: after `inst/` build completed, 10 unused Tailwind color strings inside `statusItems` in `inst/src/pages/Dashboard.tsx` were swapped to semantic tokens so `inst/src/pages` reached 0 hardcoded hits.)*
+- **Local `frontend/` build & tests:** `npm run build` passed (`✓ built in 46.87s`, `dist/assets/index-BpzXa33Y.css` 92.25 kB, `dist/assets/index-CuAL8sbD.js` 1,809.34 kB); `npm test` passed **5/5 test files, 12/12 tests**.
+- **Local `inst/` build & tests:** `npm run build` passed (`✓ built in 45.17s`, `dist/assets/index-jba4wXeM.css` 100.72 kB, `dist/assets/index-BGV1f3tz.js` 1,803.11 kB); `npm test` passed **9/9 test files, 40/40 tests**.
+- **Idle-color (`green`) deployment on `tesc-prod` (`55331b4`):**
+  - `backend-green`, `celery-worker-green`, `frontend-client-v2-green`, `frontend-admin-v2-green` all `Healthy` on tag `:55331b4`; `.sha_green=55331b4`, `active_color=blue`, `.sha_blue=c92dae1`.
+  - `backend-green` pending migrations: `0`; Gunicorn and Celery logs clean (`celery@... ready`).
+  - `https://tesc-staging.zchpc.ac.zw/`: `HTTP 200`, `ETag="6b2e76a2-5d5"`, `Fraunces=True`, `Inter+Tight=True`, `index-CuAL8sbD.js` (`200`), `index-BpzXa33Y.css` (`200`).
+  - `https://tesc-inst-staging.zchpc.ac.zw/`: `HTTP 200`, `ETag="6b2e76a2-33f"`, `Fraunces=True`, `Inter+Tight=True`, `index-CmmVZkga.js` (`200`), `index-Cv3GD8eB.css` (`200`).
+  - API round-trip: `/api/academic/institutions/` returned `HTTP 200` (`count=30`) on staging main, staging inst, and prod main.
+  - Prod unaffected: `https://tesc.zchpc.ac.zw/` (`ETag="6af2f2be-475"`, `index-ib48d3kx.js`) and `https://tesc-inst.zchpc.ac.zw/` (`ETag="6af462d7-1df"`, `index-WK8bG7bN.js`) unchanged.
 
 ## Follow-ups / Deferred
-- Visually inspect both portals in a browser at desktop and 375px mobile viewports in both light and dark modes (including print preview on Student/Report pages).
-- Commit the working tree in `/home/shadowe/Projects/TESC` once reviewed, and promote via `tesc-prod` blue-green staging color (`tesc-staging.zchpc.ac.zw` / `tesc-inst-staging.zchpc.ac.zw`) after resolving the open VM/security items from `reports/TESC-2026-12-25-vm-and-deployment-health-audit.md`.
+- Visually inspect `https://tesc-staging.zchpc.ac.zw/` and `https://tesc-inst-staging.zchpc.ac.zw/` at desktop and 375px mobile viewports in both light and dark modes (including print preview on Student/Report pages).
+- Promote `green` (`55331b4`) to production (`blue` rollback target) via `CONFIRM_CUTOVER=yes bash scripts/bluegreen-cutover.sh` only after user sign-off.
+- Remediate the open VM/security items from `reports/TESC-2026-12-25-vm-and-deployment-health-audit.md` (cryptominer on `tesc-staging`, missing HA node + `RequiresMountsFor` drop-in on `tesc-prod`, `DEBUG=True`).
 - Optional follow-up: split large 500+ line page files and audit dialog/modal sub-components for any remaining hardcoded utility colors.
 
 ## References
