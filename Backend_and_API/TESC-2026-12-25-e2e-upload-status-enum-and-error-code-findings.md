@@ -4,7 +4,7 @@
 **Project:** TESC (ScalarEye)
 **Environment:** Staging (`tesc-inst-staging.zchpc.ac.zw` / idle `green` `94fa572` on `tesc-prod`)
 **Severity:** Medium
-**Status:** Open (Documented during live E2E verification; cleanup verified)
+**Status:** Resolved (`023baf1`, deployed & verified on staging `green`)
 
 ## Summary
 Running two real-file end-to-end bulk upload tests through `https://tesc-inst-staging.zchpc.ac.zw/api/pipeline/uploads/students/` against demo institution `ZCHPC` (`id=21`, `is_demo=True`) proved the full Bronze → Celery validation → Anomaly gate → Approval → Chunked Silver commit → Quarantine XLSX export → Duplicate SHA-256 `409` → Live Scorecard → Cleanup loop works end-to-end, while surfacing three real-world defects.
@@ -54,19 +54,19 @@ That prevents silent polling/status regressions and ensures quarantine error ana
 ## Solution
 
 ### Immediate Fix
-All E2E test data and Bronze files were surgically removed and baseline verified (`RESTORE_BASELINE_VERIFIED=TRUE`). Fix PR pending approval.
+Committed, pushed, and deployed **`023baf1`** to staging (`green`):
+1. Aligned `BatchStatus`, `ACTIVE_BATCH_STATUSES`, `statusMeta.ts`, `BatchHistoryTable.tsx`, and `NationalBatchesPanel.tsx` to use `"PENDING"` (matching `IngestionBatch.Status.PENDING`), backed by a Django↔TypeScript enum-parity test (`test_frontend_batch_status_enum_matches_backend_model`).
+2. Reordered `_infer_error_code` in `backend/pipeline/registry.py` so specific field checks (`program`, `enrollment year`, `national id`, etc.) precede the generic `"student id"` row prefix (`test_infer_error_code_prioritizes_specific_field_over_student_id_prefix`).
+3. **Confirmed domain rule on blank `national_id` & `Person` linkage:** Historical/legacy records may omit `national_id` (allowed to commit with `national_id_hash=None`; tracked via DQ Completeness score). Verified `StudentsAdapter` already bulk-creates and links 1:1 `Person` rows (`test_blank_national_id_student_commits_and_links_person`); the E2E teardown saw `persons=0` only because `academic/signals.py:39` `post_delete` automatically deleted those 16 `Person` rows when deleting the 16 test `Student` rows.
 
 ### Long-term Fix
-1. Replace `"QUEUED"` with `"PENDING"` in `inst/` and `frontend/` pipeline status lists & `ACTIVE_BATCH_STATUSES`.
-2. Reorder error-code checks in `backend/pipeline/registry.py` so specific field keywords precede `"student id"`.
-3. Decide policy for blank `national_id` on student uploads (blocking error vs warning).
-4. Note `bulk_create` in `StudentsAdapter` didn't create matching `Person` rows for the 16 new test students — decide whether `StudentsAdapter` should ensure linked `Person` rows during Silver commit (per `decisions/` `Student` + `Person` shared identity rule).
+All three items resolved with regression/contract tests (`44/44` backend `pipeline`, `44/44` `inst/`, `14/14` `frontend/`).
 
 ## Prevention
-- [ ] Replace `"QUEUED"` with `"PENDING"` across `inst/` and `frontend/`
-- [ ] Reorder `_classify_student_error` in `backend/pipeline/registry.py`
-- [ ] Confirm blank `national_id` validation rule and `Person` creation behavior in `StudentsAdapter`
-- [ ] Add enum-parity test between Django `IngestionBatch.Status` and TypeScript `BatchStatus`
+- [x] Replace `"QUEUED"` with `"PENDING"` across `inst/` and `frontend/`
+- [x] Reorder `_infer_error_code` in `backend/pipeline/registry.py`
+- [x] Confirm blank `national_id` allowed for historical records & lock in `Person` linkage in `StudentsAdapter`
+- [x] Add enum-parity test between Django `IngestionBatch.Status` and TypeScript `BatchStatus`
 
 ## Related Issues
 - `reports/TESC-2026-12-25-medallion-pipeline-phases-0-to-4-tdd-implementation.md`
@@ -78,5 +78,5 @@ All E2E test data and Bronze files were surgically removed and baseline verified
 
 ---
 
-**Resolved By:** Documented by Antigravity (awaiting fix approval)
-**Time to Resolution:** Pending
+**Resolved By:** Antigravity (`023baf1`, live on staging `green`)
+**Time to Resolution:** Same session (2026-12-25)
