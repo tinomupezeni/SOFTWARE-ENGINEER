@@ -4,7 +4,7 @@
 **Project:** HBEC
 **Environment:** GitHub Actions, `restk-solutions/HBEC`
 **Severity:** High
-**Status:** Investigating (fixed in PR #191, not merged)
+**Status:** Resolved (PR #191, on `master` via #192, `9ea019c8b`)
 
 ## Summary
 CI tested the harness on FastAPI 0.168.4 while production ships 0.128.0. On the newer version the test that every route needs a login looked at no routes and passed.

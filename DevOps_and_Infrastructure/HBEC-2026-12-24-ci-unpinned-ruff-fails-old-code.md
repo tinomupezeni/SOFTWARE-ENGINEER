@@ -4,7 +4,7 @@
 **Project:** HBEC
 **Environment:** GitHub Actions, `restk-solutions/HBEC`
 **Severity:** Medium
-**Status:** Investigating (lines fixed in PRs #189 and #190; version pinned in PR #191, not merged)
+**Status:** Resolved (PRs #189, #190 and #191, on `master` via #192, `9ea019c8b`)
 
 ## Summary
 The first CI runs since 2026-10-05 failed at the lint step on two lines the PRs had not touched.

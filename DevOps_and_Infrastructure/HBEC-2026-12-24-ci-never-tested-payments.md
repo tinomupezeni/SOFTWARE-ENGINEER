@@ -4,7 +4,7 @@
 **Project:** HBEC
 **Environment:** GitHub Actions, `restk-solutions/HBEC`
 **Severity:** High
-**Status:** Investigating (job added in PR #191, not merged)
+**Status:** Resolved (PR #191, on `master` via #192, `9ea019c8b`)
 
 ## Summary
 `ci.yml` had no job for `PAYMENTS/`, so a change to payments got a green tick without a test running.
