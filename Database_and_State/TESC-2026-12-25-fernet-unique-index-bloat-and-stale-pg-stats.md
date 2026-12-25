@@ -4,7 +4,7 @@
 **Project:** TESC (ScalarEye)
 **Environment:** Production (`tesc-prod`, `tesc-main-db-1`)
 **Severity:** Medium
-**Status:** Workaround Applied (ANALYZE completed 2026-12-25; Fernet 62 MB blind-index scheduled for Phase 1)
+**Status:** Resolved (Phase 1 TDD complete locally + live ANALYZE applied; pending NID_BLIND_INDEX_KEY & deploy)
 
 ## Summary
 Live inspection of `tesc-main-db-1` (`tesc_db`, `291 MB`) revealed two storage/performance defects: (1) `academic.Student.national_id` declares `EncryptedTextField(unique=True)` using random-IV Fernet, creating **62 MB** of completely unused indexes (`idx_scan = 0`, 38% of `academic_student`) while providing zero database-level duplicate protection and forcing Python full-table decryption on every student upload; and (2) **24 of the top 25 tables** have `last_analyze = NULL` and `last_autovacuum = NULL`, causing Postgres to believe `academic_student` has `22` rows instead of `118,251`.
@@ -81,18 +81,21 @@ Verified before/after `pg_stat_user_tables`:
 Postgres `shared_buffers` / `work_mem` / autovacuum tuning (requires planned low-traffic DB restart) remains pending user approval.
 
 ### Long-term Fix
-Execute the 5-step Expand-and-Contract `national_id_hash` blind-index migration detailed in `/home/shadowe/Projects/TESC/docs/data-engineering-pipeline-spec.md` §4.1:
-1. Add nullable `national_id_hash` on `Student`, `Person`, `IseopStudent` + concurrent indexes.
-2. Provision dedicated `NID_BLIND_INDEX_KEY` secret (fail-fast validated when `not DEBUG`).
-3. Dual-write + chunked backfill (`2,000` rows/tx).
-4. Replace Python decrypt loop with SQL lookup; add partial unique index `uq_student_inst_nid_hash`; add `pipeline.E001` system check.
-5. Remove `unique=True` on `national_id` and `DROP INDEX CONCURRENTLY` both 31 MB dead indexes.
+Implemented locally via strict TDD (Phase 1, 2026-12-25 — ready for `NID_BLIND_INDEX_KEY` provisioning & staging/prod deploy):
+1. Added `backend/core/utils/blind_index.py` (`normalize_national_id`, `get_blind_index_key`, `compute_national_id_hash`) keyed by dedicated `NID_BLIND_INDEX_KEY` (fail-fast >= 32 chars when `not DEBUG` and not SQLite dev).
+2. Added `national_id_hash` (+ dual-write on `.save()`) on `academic.Student`, `users.Person`, and `iseop.IseopStudent`, plus non-PII `dropout_reason_category` on `academic.Student` via shared `academic/services/dropout_reasons.py`.
+3. Created zero-downtime Expand-and-Contract migrations (`atomic = False`, Postgres `CONCURRENTLY`, SQLite portable): `academic/migrations/{0035,0036,0037}_*.py`, `users/migrations/0008_person_national_id_hash.py`, `iseop/migrations/0008_iseopstudent_national_id_hash.py` (dropping `academic_student_national_id_key` and `academic_student_national_id_60ea4415_like` — reclaims **62 MB** on prod once migrated).
+4. Upgraded `StudentService._match_and_dedupe_existing_students()` to O(1) SQL `national_id_hash` lookup (verified 2 queries via `CaptureQueriesContext`, legacy fallback only for unbackfilled `national_id_hash IS NULL` rows).
+5. Added Django system checks in `backend/pipeline/checks.py`: `pipeline.E001` (bans `unique=True`/`db_index=True` on `EncryptedTextField`) and `pipeline.E002` (validates `NID_BLIND_INDEX_KEY` in production).
+6. Added idempotent chunked command `backfill_national_id_hashes` (`--batch-size`, `--force`, `--check-duplicates`).
+7. Verified `15/15` Phase 1 `pipeline` tests GREEN (`41/41` across `pipeline`, `analysis`, `reports`, `tests.test_tenant_isolation`, `tests.test_domain_models`, `tests.test_input_validation`) and `manage.py check` = 0 issues.
 
 ## Prevention
 - [x] Run `ANALYZE VERBOSE;` on `tesc-main-db-1` (Phase 0)
 - [ ] Tune Postgres memory & autovacuum settings (Phase 0, planned restart)
-- [ ] Implement `national_id_hash` blind index & drop 62 MB dead indexes (Phase 1)
-- [ ] Add `pipeline.E001` Django system check banning `unique=True`/`db_index=True` on `EncryptedTextField` (Phase 1)
+- [x] Implement `national_id_hash` blind index & drop 62 MB dead indexes migration (Phase 1 local TDD; pending prod deploy)
+- [x] Add `pipeline.E001` & `pipeline.E002` Django system checks (Phase 1)
+- [ ] Provision `NID_BLIND_INDEX_KEY` in `tesc-prod` `.env`, deploy Phase 1, run `backfill_national_id_hashes`, then add partial unique `uq_student_inst_nid_hash` after `--check-duplicates` confirms 0 intra-institution collisions
 
 ## Related Issues
 - `Backend_and_API/TESC-2026-12-25-analytics-metric-drift-and-overwrite-bugs.md`

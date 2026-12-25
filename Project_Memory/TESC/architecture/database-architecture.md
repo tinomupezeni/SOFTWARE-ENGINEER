@@ -30,8 +30,8 @@
 
 - **Fernet PII (`core/fields.py::EncryptedTextField`):** Uses random-IV Fernet (`CRYPTOGRAPHY_KEYS`, multi-key rotation supported).
   - **Do NOT put `unique=True` or `db_index=True` on `EncryptedTextField`:** Identical plaintexts encrypt to different ciphertexts. Currently `academic_student_national_id_key` (`31 MB`) and `academic_student_national_id_60ea4415_like` (`31 MB`) waste `62 MB` with `idx_scan = 0`.
-  - **Planned fix:** Add HMAC-SHA256 blind index `national_id_hash` (keyed by `NID_BLIND_INDEX_KEY`) via Expand-and-Contract and add `pipeline.E001` Django system check.
-- **Postgres configuration & stats:** Currently stock defaults (`shared_buffers=128MB`, `work_mem=4MB`, `effective_cache_size=4GB`, `max_connections=100`, `autovacuum=on`); Django sets `-c jit=off`. As of 2026-12-25, 24/25 top tables have `last_analyze = NULL` (`n_live_tup = 22` on `academic_student`).
+  - **Implemented locally (Phase 1 TDD, pending `NID_BLIND_INDEX_KEY` & deploy):** HMAC-SHA256 blind index `national_id_hash` (`core/utils/blind_index.py`) on `Student`/`Person`/`IseopStudent`, non-PII `dropout_reason_category` on `Student`, `CONCURRENTLY` migrations dropping both dead 31 MB indexes, `pipeline.E001`/`E002` Django checks, and `backfill_national_id_hashes` command.
+- **Postgres configuration & stats:** Currently stock defaults (`shared_buffers=128MB`, `work_mem=4MB`, `effective_cache_size=4GB`, `max_connections=100`, `autovacuum=on`); Django sets `-c jit=off`. Live `ANALYZE VERBOSE;` completed 2026-12-25 (`academic_student` `n_live_tup` restored `22` → `118,251`).
 - **Tenant / Demo isolation:**
   - Postgres RLS migration exists (`academic/migrations/0002_rls_policy.py`) plus Django `RLSMiddleware` and view-level scoping.
   - National/system-wide queries **must** exclude `is_demo = True` (`ZCHPC`) unless explicitly scoped to a single `institution_id`.
