@@ -4,7 +4,7 @@
 **Project:** HBEC
 **Environment:** Production (`hbca-vps`), idle colour
 **Severity:** High
-**Status:** Workaround Applied (green deployed from the fix branch; PR #211 open, not on `master`)
+**Status:** Resolved (PR #211, on `master` via #212, `190428014`; automatic deploy to green passed 2026-12-25, run 51790061787)
 
 ## Summary
 The Deploy workflow passes GitHub secrets to the server's shell. Docker Compose prefers shell variables to `.env`, so an unset secret arrived empty and stopped the deploy, and an outdated one would have replaced the server's value.
@@ -50,7 +50,7 @@ It reads the workflow's own `envs` list, so a secret added later must also be dr
 The workflow unsets them before Compose runs. Green was deployed from the fix branch, pinned to `d30d3f6`.
 
 ### Long-term Fix
-Merge #211. Adding the missing secret on GitHub is not a fix: it hides the outdated ones.
+Merged as #211. Adding the missing secret on GitHub is not a fix: it hides the outdated ones.
 
 ## Related Issues
 - `HBEC-2026-12-24-nightly-prune-deletes-live-image.md`
