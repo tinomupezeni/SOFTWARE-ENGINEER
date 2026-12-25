@@ -4,7 +4,7 @@
 **Project:** HBEC
 **Environment:** Production (`hbca-vps`)
 **Severity:** High
-**Status:** Investigating (PR #194, on `master` via #207 as `d30d3f6bd`, 2026-12-25; deploy to green in progress)
+**Status:** Resolved (PR #194, on `master` via #207; on green as `d30d3f6` since 2026-12-25; blue's image tag restored)
 
 ## Summary
 `prune-images.py` kept only the three newest images of each service and force-deleted the rest, including `hbec-payments:sha-4b4d5ae`, which live blue runs.

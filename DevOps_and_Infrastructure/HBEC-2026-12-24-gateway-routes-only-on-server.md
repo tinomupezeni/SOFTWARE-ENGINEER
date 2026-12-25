@@ -4,7 +4,7 @@
 **Project:** HBEC
 **Environment:** Production (`hbca-vps`)
 **Severity:** Critical
-**Status:** Investigating (PR #194, on `master` via #207 as `d30d3f6bd`, 2026-12-25; deploy to green in progress)
+**Status:** Resolved (PR #194, on `master` via #207, `d30d3f6bd`; script on the server since 2026-12-25)
 
 ## Summary
 The server's `render-caddyfile.sh` had uncommitted routes for `lms.hbca.tech` and `probitas.restk.tech`. An HBEC deploy would have replaced the script, and the next cutover would have taken both sites offline.
