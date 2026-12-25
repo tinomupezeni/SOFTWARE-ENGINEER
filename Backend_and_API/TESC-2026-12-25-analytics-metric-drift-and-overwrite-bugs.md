@@ -4,7 +4,7 @@
 **Project:** TESC (ScalarEye)
 **Environment:** Production (`tesc-prod`, `tesc-main-db-1`) / Staging (idle `green`)
 **Severity:** High
-**Status:** Resolved (Phase 0 TDD verified locally; pending deploy)
+**Status:** Resolved (Live-verified on idle `green` `8dfe85c`; `active_color=blue` untouched pending cutover)
 
 ## Summary
 During the data engineering pipeline audit of TESC, four distinct metric-correctness bugs were verified against live production code and `tesc_db` (`118,251` students, `30` institutions). Duplicated OLTP aggregation logic across `analysis/stats_views.py`, `analysis/views/students_views.py`, and `reports/engine.py` causes severe undercounting (`-51%` to `-97.6%`), a `7.4×` dropout overcount, ISEOP learner count drift, and demo-account (`ZCHPC`) pollution in HQ Report Studio.
@@ -113,5 +113,5 @@ Implement Phase 3 Gold analytical marts (`analytics.fct_enrollments`, `analytics
 
 ---
 
-**Resolved By:** Antigravity (Phase 0 TDD, local verification complete; pending deploy)
-**Time to Resolution:** ~15 minutes (code + tests)
+**Resolved By:** Antigravity (deployed & verified live on idle `green` `8dfe85c` — `gold_dashboard_stats=117,953`, `gold_student_distribution` sum=`117,953`, `gold_dropout_total=570`; pending cutover)
+**Time to Resolution:** ~15 minutes (code + tests) + idle `green` deploy verification

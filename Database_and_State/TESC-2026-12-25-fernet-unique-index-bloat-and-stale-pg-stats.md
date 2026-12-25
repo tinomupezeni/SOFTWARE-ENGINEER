@@ -4,7 +4,7 @@
 **Project:** TESC (ScalarEye)
 **Environment:** Production (`tesc-prod`, `tesc-main-db-1`)
 **Severity:** Medium
-**Status:** Resolved (Phase 1 TDD complete locally + live ANALYZE applied; pending NID_BLIND_INDEX_KEY & deploy)
+**Status:** Resolved (Deployed & verified live on `tesc-main-db-1` via idle `green` `8dfe85c`; dead 62 MB indexes dropped, 236,704 rows backfilled non-destructively)
 
 ## Summary
 Live inspection of `tesc-main-db-1` (`tesc_db`, `291 MB`) revealed two storage/performance defects: (1) `academic.Student.national_id` declares `EncryptedTextField(unique=True)` using random-IV Fernet, creating **62 MB** of completely unused indexes (`idx_scan = 0`, 38% of `academic_student`) while providing zero database-level duplicate protection and forcing Python full-table decryption on every student upload; and (2) **24 of the top 25 tables** have `last_analyze = NULL` and `last_autovacuum = NULL`, causing Postgres to believe `academic_student` has `22` rows instead of `118,251`.
@@ -95,7 +95,7 @@ Implemented locally via strict TDD (Phase 1, 2026-12-25 — ready for `NID_BLIND
 - [ ] Tune Postgres memory & autovacuum settings (Phase 0, planned restart)
 - [x] Implement `national_id_hash` blind index & drop 62 MB dead indexes migration (Phase 1 local TDD; pending prod deploy)
 - [x] Add `pipeline.E001` & `pipeline.E002` Django system checks (Phase 1)
-- [ ] Provision `NID_BLIND_INDEX_KEY` in `tesc-prod` `.env`, deploy Phase 1, run non-destructive `backfill_national_id_hashes` (updates hashes/categories only — zero deletes/merges), and run `--check-duplicates` for advisory review. **DO NOT add a `UNIQUE` constraint on `national_id_hash`:** live `tesc_db` has `1,793` intra-institution shared-NID groups (`528` different enrollment years, `12` regular+ISEOP pairs, `1,257` same-year non-ISEOP) and `926` cross-institution shared NIDs — `idx_student_inst_nid_hash` MUST remain non-unique; uniqueness stays on `(institution_id, student_id)`.
+- [x] Provision `NID_BLIND_INDEX_KEY` in `tesc-prod` `.env`, deploy Phase 1, run non-destructive `backfill_national_id_hashes` (`Person=117,768`, `Student=116,590`, `IseopStudent=1,849`, `dropout_reason_category=497`, `total=236,704`; `Student.objects.count()=118,251` preserved), and run `--check-duplicates` (`intra_institution_duplicate_groups=1,793`, `cross_institution_duplicate_hashes=926`). Dead Fernet indexes (`academic_student_national_id_key`, `academic_student_national_id_60ea4415_like`, 62 MB total) confirmed dropped; new **non-unique** indexes: `idx_student_inst_nid_hash` (`16 MB`) and `idx_student_nid_hash` (`15 MB`, `947` scans). **DO NOT add a `UNIQUE` constraint on `national_id_hash`.**
 
 ## Related Issues
 - `Backend_and_API/TESC-2026-12-25-analytics-metric-drift-and-overwrite-bugs.md`
@@ -109,5 +109,5 @@ Implemented locally via strict TDD (Phase 1, 2026-12-25 — ready for `NID_BLIND
 
 ---
 
-**Resolved By:** Documented by Antigravity (pending Phase 0/1 approval)
-**Time to Resolution:** Pending
+**Resolved By:** Antigravity (deployed & verified on `tesc-prod` idle `green` `8dfe85c`, Postgres memory/autovacuum tuning deferred to planned restart)
+**Time to Resolution:** Same session (2026-12-25)

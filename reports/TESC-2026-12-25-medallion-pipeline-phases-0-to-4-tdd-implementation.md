@@ -3,7 +3,7 @@
 **Date:** 2026-12-25
 **Project:** TESC (ScalarEye)
 **Type:** Architecture Implementation / Refactor
-**Status:** Completed (Locally TDD-verified; pending commit, `NID_BLIND_INDEX_KEY` provisioning & deploy)
+**Status:** Deployed to idle `green` (`8dfe85c`) & live-verified on `tesc-prod` (`active_color=blue` untouched pending cutover approval)
 
 ## Summary
 Implemented the full five-phase **PostgreSQL-native Medallion Data Engineering Pipeline (Bronze → Silver → Gold + Governance/Observability)** specified in `docs/data-engineering-pipeline-spec.md` using strict **RED → GREEN** TDD across Phases 0–4. Live non-blocking `ANALYZE VERBOSE;` was also executed on `tesc-main-db-1`, restoring accurate row estimates across all top tables.
@@ -31,8 +31,8 @@ Following the Option C architecture audit and the root-cause realization documen
 - **Phase 4:** `pipeline/{anomalies,governance,metrics,test_phase4_governance}.py`, `pipeline/management/commands/audit_trail_maintenance.py`, `/api/pipeline/{compliance,governance/scorecards,governance/progression,metrics}/`, `compute_dq_scorecards_task` + nightly `03:00 UTC` Beat schedule.
 
 ## Verification
-- `pipeline.test_phase4_governance`: 7/7 ok (after `perform_authentication` fix).
-- `pipeline.test_gold_marts`: 8/8 ok.
+- `pipeline.test_phase4_governance`: 7/7 ok (after `MetricsScrapeTokenAuthentication` fix).
+- `pipeline.test_gold_marts`: 8/8 → 9/9 ok (added Postgres DDL lint test).
 - `pipeline.test_silver_api`: 9/9 ok.
 - `pipeline.tests`: 15/15 ok.
 - `analysis.tests` + `reports.tests`: 15/15 ok.
@@ -40,17 +40,42 @@ Following the Option C architecture audit and the root-cause realization documen
 - `pytest tests/test_bluegreen_deployment.py`: 7/7 ok.
 - `manage.py check`: 0 issues (0 silenced); `makemigrations --check --dry-run academic staff iseop pipeline`: no changes detected.
 
+## Idle `green` Deployment & Live Verification (2026-12-25)
+- **Commits pushed (`feat/institutional-editorial-ui`):** `8423718` (Phases 0–4 + `!backend/analytics_sql/*.sql` `.gitignore` exception; `.sha_green` excluded) and `8dfe85c` (Postgres JSONB cast + `NUMERIC` `ROUND` fix).
+- **Pre-update backups on `tesc-prod`:**
+  - `backups/tesc_db_pre_medallion_20261225_195335.dump` (`72M`, `pg_restore --list`: `625` TOC entries)
+  - `backups/tesc_db_pre_medallion_20261225_195335.sql` (`147M`)
+  - `.env.pre-medallion-20261225_195335` (`chmod 600`)
+- **Secrets provisioned (append-only, never printed):** `NID_BLIND_INDEX_KEY`, `METRICS_SCRAPE_TOKEN` (`has_NID_KEY=True`, `has_METRICS_TOKEN=True` verified in `backend-green`).
+- **Deploy & migrations:** `bluegreen-deploy.sh` passed compose-color and expand/contract gates; all 4 `green` containers healthy on `:8dfe85c`; `active_color=blue` untouched. All **11 migrations** applied (`0` pending).
+- **Non-destructive blind-index backfill:** `users.Person=117,768`, `academic.Student=116,590`, `iseop.IseopStudent=1,849`, `dropout_reason_category=497` (`total updated=236,704`). `Student.objects.count() == 118,251` preserved (0 rows deleted). `--check-duplicates`: `intra_institution_duplicate_groups=1,793`, `cross_institution_duplicate_hashes=926` (exact match to pre-migration audit).
+- **Dead Fernet index cleanup:** `academic_student_national_id_key` (`31 MB`) and `academic_student_national_id_60ea4415_like` (`31 MB`) dropped (`0` rows found). New **non-unique** blind indexes: `idx_student_inst_nid_hash` (`16 MB`), `idx_student_nid_hash` (`15 MB`, already `947` scans). `academic_student`: `121 MB` heap + `79 MB` indexes (`200 MB` total, heap temporarily includes MVCC dead tuples from backfill pending autovacuum); DB total: `404 MB` (including ~25 MB across 8 Gold materialized views).
+- **Gold materialized views (`refresh_gold_marts --ensure --trigger deploy`):** `refreshed=8 failed=0` (~2.76s total):
+  - `dim_institution`: `30` rows (`9 ms`, `32 kB`)
+  - `dim_program`: `1,988` rows (`48 ms`, `392 kB`)
+  - `fct_enrollments`: `118,294` rows (`2,295 ms`, `24 MB`)
+  - `mart_institution_kpis`: `30` rows (`68 ms`, `72 kB`)
+  - `mart_enrollment_trends`: `234` rows (`81 ms`, `64 kB`)
+  - `mart_dropout_analysis`: `39` rows (`45 ms`, `32 kB`)
+  - `mart_cohort_completion`: `3,564` rows (`196 ms`, `640 kB`)
+  - `mart_submission_compliance`: `0` rows (`18 ms`, `16 kB`)
+- **Live Gold metric parity:** `gold_dashboard_stats.total_students=117,953` (`29` real institutions), `gold_student_distribution` sums to **`117,953`** (`Polytechnic=57,051`, `Teachers College=49,455`, `Industrial Training=11,447`), `gold_dropout_total=570` (`male=301`, `female=269`).
+- **Audit trail stats:** `total_rows=162,868 retention_days=365 eligible_for_archive=0`.
+- **Proxy round-trip & worker checks:** `https://tesc-staging.zchpc.ac.zw/` (`200`), `https://tesc-inst-staging.zchpc.ac.zw/` (`200`), `https://tesc.zchpc.ac.zw/` (`200`, prod untouched); `celery-worker-green` ready on queues `analytics`, `default`, `ingestion`.
+- **Nightly backup cron (verified active):** `0 2 * * * backup_to_staging.sh` delivers `147M` dumps to `tesc-staging` (`10.50.1.37:/home/user/tesc_backups/`); 8 consecutive nights present (`2026-12-18`–`2026-12-25`), today's SHA-256 matches prod byte-for-byte (`f126b107be9a9693d216f77641102fa649faf1ccf5e48e601bab37960d85c071`).
+
 ## Follow-ups / Deferred
-- Review & commit Phases 0–4 on branch in `TESC` (do NOT commit `.sha_green`).
-- Provision `NID_BLIND_INDEX_KEY` (`openssl rand -hex 32`) and optional `METRICS_SCRAPE_TOKEN` in `tesc-prod` `.env` before deploying to idle `green`.
-- Post-deploy runbook on `tesc-prod`: migrate → `backfill_national_id_hashes` → `backfill_national_id_hashes --check-duplicates` → `refresh_gold_marts --ensure` → `audit_trail_maintenance --stats`.
+- User review & explicit approval before running `CONFIRM_CUTOVER=yes scripts/bluegreen-cutover.sh` to promote `green` (`8dfe85c`) to production traffic.
 - Planned low-traffic DB restart to tune `shared_buffers`/`work_mem`/autovacuum and execute `users_audittrail` monthly partitioning.
+- Add PostgreSQL 15 CI service container so Gold SQL dialect drift is caught in CI (see `Database_and_State/TESC-2026-12-25-gold-mart-sql-sqlite-postgres-type-drift.md`).
+- Address `tesc-staging` `/` disk at `87%` (`17G` free) and harden `backup_to_staging.sh` (`set -o pipefail`, min-size check, `.env` backup).
 
 ## References
 - `/home/shadowe/Projects/TESC/docs/data-engineering-pipeline-spec.md`
 - `Architecture_and_Design/TESC-2026-12-25-system-misclassified-as-crud-instead-of-data-pipeline.md`
 - `Backend_and_API/TESC-2026-12-25-analytics-metric-drift-and-overwrite-bugs.md`
 - `Database_and_State/TESC-2026-12-25-fernet-unique-index-bloat-and-stale-pg-stats.md`
+- `Database_and_State/TESC-2026-12-25-gold-mart-sql-sqlite-postgres-type-drift.md`
 - `reports/TESC-2026-12-25-data-engineering-pipeline-architecture-spec.md`
 
 ---
