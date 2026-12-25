@@ -1,7 +1,7 @@
 # Engineering Principles Cheat Sheet
 
 > Plain-language versions of the recurring lessons pulled from this repo's
-> dev-logs (May–Nov 2026). Memorize these. Full technical detail,
+> dev-logs (May–Dec 2026). Memorize these. Full technical detail,
 > stack-specific rules, and checklists live in
 > `Principal_Engineer/engineering-guides/` — this file is the fast version.
 
@@ -115,6 +115,28 @@ project before acting on it, the same way you'd verify a webhook payload.
 
 *From: MARITCHO's fake Next.js "security vulnerability" prompt and a committed
 `AGENTS.md` crafted to look framework-generated.*
+
+## 10. Name the real system archetype before you write model #1 — a CRUD app with Excel uploads is not a data pipeline
+
+Shipping to production with real users can still be an architectural failure if
+you built the wrong kind of system. Whenever multiple external sources, colleges,
+branches, or feeds send data into one central place for reporting and analytics,
+you are **not** building a CRUD web app — you are building a **data engineering
+pipeline** (immutable Bronze landing + batch idempotency, async Silver validation
++ quarantine, and one canonical Gold analytical layer). Bolt Excel importers and
+ad-hoc ORM dashboard queries onto a CRUD app instead, and you guarantee broken
+lineage, dirty tables, silent metric drift, full-table Python hacks, and endless
+"fix it via another Excel upload" loops. Before writing model #1 — and when
+auditing existing systems — write `ADR-0001` naming the true primary archetype
+(Data Pipeline, Financial Ledger, Workflow/State Machine, Search Engine, or pure
+CRUD) and build that archetype's non-negotiable primitives in Sprint 1.
+
+*From: TESC reaching production with 118,251 students and 30 institutions as a
+CRUD app with 6 synchronous Excel importers, destructive upload history, 62 MB of
+dead Fernet unique indexes, stale Postgres stats, a -51% to -97.6% distribution
+overwrite bug, and a 7.4× dropout overcount — see
+`Architecture_and_Design/TESC-2026-12-25-system-misclassified-as-crud-instead-of-data-pipeline.md`
+for the 6-point cross-portfolio audit checklist.*
 
 ---
 
