@@ -56,6 +56,8 @@ TESC is structured as a single Django 5 REST Framework backend API backed by Pos
 
 ## Environments & Infrastructure
 
-- **Staging (`10.50.1.37`)**: Dev and test environment. Directly exposes backend (`8000`), main frontend (`8081`), and inst frontend (`8082`). No local reverse proxy.
-- **Production (`10.50.200.35`)**: Live system. Nginx container terminates SSL and routes `tesc.zchpc.ac.zw` to `frontend`, `tesc-inst.zchpc.ac.zw` to `inst`, and `/api/` to `backend`.
-- **Image Deployment**: Built on staging, transferred via SFTP as tarballs, loaded into Docker daemon on production (`tinotenda762/tesc-*`).
+- **Production & Staging (`tesc-prod`, `10.50.200.35`):** Blue-green deployment under Docker Compose (`docker-compose.yml` + `docker-compose.bluegreen.yml`). Shared singletons (`db` Postgres 15, `redis`, and `nginx` container `tesc-main-nginx-1`) serve two colored stateless app tiers (`backend-{blue,green}`, `celery-worker-{blue,green}`, `frontend-client-v2-{blue,green}`, `frontend-admin-v2-{blue,green}`). CloudPanel terminates TLS publicly and reverse-proxies all four domains to `http://10.50.200.35:80`:
+  - Active color (currently `blue`): `tesc.zchpc.ac.zw` (`frontend/`) and `tesc-inst.zchpc.ac.zw` (`inst/`), both proxying `/api/` to `backend-<active>`.
+  - Inactive color (currently `green`): `tesc-staging.zchpc.ac.zw` (`frontend/`) and `tesc-inst-staging.zchpc.ac.zw` (`inst/`), both proxying `/api/` to `backend-<inactive>`.
+- **Image Deployment:** Blue-green images (`tesc-{backend,main,inst}-{blue,green}:<short-sha>`) are built directly on `tesc-prod` for the idle color via `scripts/bluegreen-deploy.sh` and promoted via atomic nginx reload in `scripts/bluegreen-cutover.sh` (replacing the older staging-VM SFTP tarball process). Legacy pre-blue-green `tinotenda762/tesc-*:fcf6985` containers remain running on ports `8000`/`8081`/`8082`.
+- **Backup & Staged HA DB Node (`tesc-staging`, `10.50.1.37`):** Retired as the primary staging build host; holds nightly DB backups and hosts Patroni (`pg-staging`, port `5433`), `etcd`, and HAProxy (`127.0.0.1:5000`/`5001`) for the staged 3-node HA DB cluster alongside `erp-vm` (`10.50.14.12`, 3rd etcd arbiter) and `tesc-prod` (`10.50.200.35`, currently missing its HA containers under snap Docker — see `DevOps_and_Infrastructure/TESC-2026-12-25-prod-dual-daemon-rollback-and-ha-node-missing.md`).

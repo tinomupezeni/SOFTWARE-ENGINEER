@@ -1,6 +1,6 @@
 # TESC / ScalarEye — Memory Index
 
-**Last updated:** 2026-11-24  
+**Last updated:** 2026-12-25  
 **Project repo:** `/home/shadowe/Projects/TESC`  
 **One-line what-it-is:** National-scale higher education sector management system for Zimbabwe (ZCHPC), providing institution-scoped operations and national superadmin analytics across universities, polytechnics, and colleges.
 
@@ -10,10 +10,16 @@ Read this file first, every session, before touching the codebase. It should be 
 TESC (product name **ScalarEye**) is a national-scale tertiary education record-keeping and analytics platform for Zimbabwe (ZCHPC). It replaces fragmented paper/Excel institutional record-keeping with a single system of record for students, staff, academic structures, programs, graduates, scholarships, placements, and innovation hubs. It features a single Django REST API serving two separate React frontends: one for institution administrators (`inst/`) with strict institution-scoped data isolation, and one for national superadmins (`frontend/`) for system-wide cross-institutional analytics and administration.
 
 ## Current state
-- **Production & Staging:** Staging runs on VM `10.50.1.37`, Production on `10.50.200.35`. Both environments use Docker Compose. Staging exposes ports directly (`8000`, `8081`, `8082`); Production uses Nginx reverse proxying domains (`tesc.zchpc.ac.zw`, `tesc-inst.zchpc.ac.zw`).
-- **Current Branch:** `feat/hide-demo-institution-reports` (ahead of deployed HEAD with changes hiding demo/sales institutions from system-wide aggregates and report studio pickers).
-- **Testing:** Standalone smoke test suite (~40 scripts `smoke_test_*.py`) targeting the live staging API, plus Vitest suites on the frontend.
-- **CI/CD:** Manual SSH/SFTP deployment process using tarball images (`tinotenda762/tesc-backend`, `tesc-main`, `tesc-inst`), migrating via startup scripts.
+- **Production & Staging (Blue-Green on `tesc-prod`):** All four public domains route through CloudPanel TLS termination to `http://10.50.200.35:80` (`tesc-main-nginx-1`). Blue-green stateless app pairs (`backend-{blue,green}`, `celery-worker-{blue,green}`, `frontend-client-v2-{blue,green}`, `frontend-admin-v2-{blue,green}`) share singleton `db`, `redis`, and `nginx` on `tesc-prod` (`10.50.200.35`), built directly on `tesc-prod` (no longer staging-VM tarball SFTP). Active color serves `tesc.zchpc.ac.zw` and `tesc-inst.zchpc.ac.zw`; inactive color serves `tesc-staging.zchpc.ac.zw` and `tesc-inst-staging.zchpc.ac.zw`.
+- **`tesc-staging` VM (`10.50.1.37`):** Retired to backup-only + staged HA DB cluster member (Patroni `pg-staging` + `etcd` + HAProxy, paired with `erp-vm` `10.50.14.12` as 3rd etcd arbiter and `tesc-prod` `10.50.200.35` when healthy).
+- **Live Health (verified 2026-12-25):** All 4 public HTTPS endpoints return `200`, JS/CSS assets `200`, `/api/academic/institutions/` `200` (`30` institutions), `tesc-main-db-1` healthy (`118,251` students, `0` pending migrations on both colors), Redis `PONG`, Celery processing tasks, daily `147M` backups succeeding through `2026-12-25 02:00`.
+- **Open Critical/High Findings (2026-12-25 audit):**
+  - **Critical:** Active cryptominer (`PID 815`, `/var/tmp/8a2b94b4/2961d3ad`) + persistent crontab on `tesc-staging` (`10.50.1.37`), root disk at `87%`. See `DevOps_and_Infrastructure/TESC-2026-12-25-staging-vm-cryptominer-compromise.md`.
+  - **High:** After the Dec 7 dual-daemon switch to snap Docker on `tesc-prod`, live containers reverted to Nov 11 builds (`blue`=`fb2ad45`, `green`=`4b2edec`) even though `/home/user/Documents/TESC-main` is at `c92dae1` (`.sha_blue=c92dae1`, `.sha_green=9a6636d`), `tesc-ha-db`/`tesc-etcd` are missing on `tesc-prod` (degrading HA to 1 Patroni node / 2 of 3 etcd), and the `RequiresMountsFor` systemd drop-in was never created. See `DevOps_and_Infrastructure/TESC-2026-12-25-prod-dual-daemon-rollback-and-ha-node-missing.md`.
+  - **High:** `DEBUG=True` is set in runtime env for both `backend-blue` and `backend-green`, exposing Django's HTML 404 debug page on `/api/` and disabling `if not DEBUG:` security headers. See `DevOps_and_Infrastructure/TESC-2026-12-25-prod-django-debug-enabled.md`.
+- **Local Repo Branch:** `feat/hide-demo-institution-reports` (5 commits ahead of `origin/tesc-vm`) with 6 uncommitted modified files in `frontend/src/pages/` plus untracked `frontend/src/components/common/` and `.sha_green`.
+- **Testing:** Standalone smoke test suite (~40 scripts `smoke_test_*.py`), pytest deployment/gate checks (`tests/test_bluegreen_deployment.py`), plus Vitest suites on the frontend.
+- **CI/CD:** Manual SSH/compose blue-green build-and-cutover on `tesc-prod` (`scripts/bluegreen-deploy.sh` + `scripts/bluegreen-cutover.sh`).
 
 ## Map
 - `architecture/` — System topology (Django + Postgres 15 + Redis + Celery + dual React frontends), data models, and institutional isolation mechanics.
