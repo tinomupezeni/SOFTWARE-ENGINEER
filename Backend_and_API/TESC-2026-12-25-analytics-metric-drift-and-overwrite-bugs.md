@@ -4,7 +4,7 @@
 **Project:** TESC (ScalarEye)
 **Environment:** Production (`tesc-prod`, `tesc-main-db-1`) / Staging (idle `green`)
 **Severity:** High
-**Status:** Investigating
+**Status:** Resolved (Phase 0 TDD verified locally; pending deploy)
 
 ## Summary
 During the data engineering pipeline audit of TESC, four distinct metric-correctness bugs were verified against live production code and `tesc_db` (`118,251` students, `30` institutions). Duplicated OLTP aggregation logic across `analysis/stats_views.py`, `analysis/views/students_views.py`, and `reports/engine.py` causes severe undercounting (`-51%` to `-97.6%`), a `7.4×` dropout overcount, ISEOP learner count drift, and demo-account (`ZCHPC`) pollution in HQ Report Studio.
@@ -82,18 +82,22 @@ Centralizing definitions in Gold marts eliminates duplicated ORM filters, and th
 ## Solution
 
 ### Immediate Fix
-Pending user approval (Option C spec delivered first):
-- Fix `student_distribution` to group by `type` with `Sum`/`Count`.
-- Route `dashboard_stats` student count through `student_totals()`.
-- Remove `'Inactive'` from `DropoutAnalysisView` and add `.exclude(institution__is_demo=True)`.
-- Add `is_demo=False` exclusion (unless explicitly filtered by `institution_id`) in `ReportEngine._apply_rbac()`.
+Implemented via strict TDD (Phase 0, 2026-12-25 — verified locally, pending commit/deploy):
+- `backend/analysis/stats_views.py`: fixed `student_distribution` to aggregate directly by `institution__type` across `regular_students()` and `IseopStudent` (excluding `is_demo=True`), summing both tracks per type; routed `dashboard_stats["total_students"]` through `student_totals()["all_students"]`.
+- `backend/analysis/views/students_views.py`: introduced `DROPOUT_STATUSES = ('Dropout', 'Withdrawn')` (excluding `'Inactive'` superseded re-enrollments) and scoped both dropouts and `institution_totals` to `regular_students().exclude(institution__is_demo=True)`.
+- `backend/reports/engine.py`: added `_has_explicit_institution_filter()` and excluded `is_demo=True` in `ReportEngine._apply_rbac()` for Global Admins/superusers across `None`, `tuple`/`list`, and `str` `institution_path` shapes unless an explicit institution filter is present.
+- `backend/academic/tasks.py`: removed dead/broken `process_student_csv_upload` Celery task.
+- Added TDD parity & regression tests in `backend/analysis/tests.py` (6 tests) and `backend/reports/tests.py` (9 tests total). RED confirmed 8 failures before fix; GREEN confirmed 15/15 passing (`analysis` + `reports`) plus zero regressions in `tests.test_tenant_isolation`, `tests.test_domain_models`, and `tests.test_input_validation`.
+
+*(Note: 3 pre-existing errors in `tests.test_academic_api_contract` due to `KeyError: 'access'` from the OTP login flow were observed and are unrelated to Phase 0.)*
 
 ### Long-term Fix
 Implement Phase 3 Gold analytical marts (`analytics.fct_enrollments`, `analytics.mart_institution_kpis`, `analytics.mart_dropout_analysis`) and add non-PII `dropout_reason_category` column so analytical endpoints never decrypt Fernet on GET.
 
 ## Prevention
-- [ ] Fix all 4 endpoints in Phase 0
-- [ ] Add cross-endpoint metric parity pytest to CI
+- [x] Fix all 4 endpoints in Phase 0
+- [x] Add cross-endpoint metric parity tests (`analysis/tests.py`, `reports/tests.py`)
+- [ ] Wire parity tests into CI workflow
 - [ ] Add `dropout_reason_category` column on `academic.Student`
 - [ ] Consolidate `analysis/*` and `reports/*` onto `analytics` schema Gold marts
 
@@ -109,5 +113,5 @@ Implement Phase 3 Gold analytical marts (`analytics.fct_enrollments`, `analytics
 
 ---
 
-**Resolved By:** Documented by Antigravity (pending Phase 0 approval)
-**Time to Resolution:** Pending
+**Resolved By:** Antigravity (Phase 0 TDD, local verification complete; pending deploy)
+**Time to Resolution:** ~15 minutes (code + tests)

@@ -4,7 +4,7 @@
 **Project:** TESC (ScalarEye)
 **Environment:** Production (`tesc-prod`, `tesc-main-db-1`)
 **Severity:** Medium
-**Status:** Investigating
+**Status:** Workaround Applied (ANALYZE completed 2026-12-25; Fernet 62 MB blind-index scheduled for Phase 1)
 
 ## Summary
 Live inspection of `tesc-main-db-1` (`tesc_db`, `291 MB`) revealed two storage/performance defects: (1) `academic.Student.national_id` declares `EncryptedTextField(unique=True)` using random-IV Fernet, creating **62 MB** of completely unused indexes (`idx_scan = 0`, 38% of `academic_student`) while providing zero database-level duplicate protection and forcing Python full-table decryption on every student upload; and (2) **24 of the top 25 tables** have `last_analyze = NULL` and `last_autovacuum = NULL`, causing Postgres to believe `academic_student` has `22` rows instead of `118,251`.
@@ -62,11 +62,23 @@ The system check makes it impossible to reintroduce broken random-IV ciphertext 
 ## Solution
 
 ### Immediate Fix
-Pending user approval (Phase 0):
+Executed non-blocking `ANALYZE VERBOSE;` on live `tesc-main-db-1` (2026-12-25, zero downtime/restart):
 ```sql
 ANALYZE VERBOSE;
 ```
-Plus tuning `shared_buffers`, `work_mem`, `effective_cache_size`, and per-table `autovacuum_analyze_scale_factor = 0.05` on high-churn tables.
+Verified before/after `pg_stat_user_tables`:
+- `academic_student`: `n_live_tup` `22` → **`118,251`** (`n_dead_tup=8,615`, `last_analyze=2026-12-25 17:19:14`)
+- `users_person`: `22` → **`118,251`** (`n_dead_tup=17,407`, `last_analyze=2026-12-25 17:19:18`)
+- `users_audittrail`: `38` → **`162,868`** (`last_analyze=2026-12-25 17:19:14`)
+- `academic_graduate`: `1,783` → **`38,265`**
+- `academic_studentinclusivity`: `1` → **`14,268`**
+- `staff_staff`: `0` → **`4,343`**
+- `iseop_iseopstudent`: `0` → **`2,332`**
+- `academic_industryplacement`: `0` → **`4,112`**
+- `faculties_program`: `0` → **`1,886`**
+- `academic_studentenrollment`: `0` → **`1,853`**
+
+Postgres `shared_buffers` / `work_mem` / autovacuum tuning (requires planned low-traffic DB restart) remains pending user approval.
 
 ### Long-term Fix
 Execute the 5-step Expand-and-Contract `national_id_hash` blind-index migration detailed in `/home/shadowe/Projects/TESC/docs/data-engineering-pipeline-spec.md` §4.1:
@@ -77,8 +89,8 @@ Execute the 5-step Expand-and-Contract `national_id_hash` blind-index migration 
 5. Remove `unique=True` on `national_id` and `DROP INDEX CONCURRENTLY` both 31 MB dead indexes.
 
 ## Prevention
-- [ ] Run `ANALYZE VERBOSE;` on `tesc-main-db-1` (Phase 0)
-- [ ] Tune Postgres memory & autovacuum settings (Phase 0)
+- [x] Run `ANALYZE VERBOSE;` on `tesc-main-db-1` (Phase 0)
+- [ ] Tune Postgres memory & autovacuum settings (Phase 0, planned restart)
 - [ ] Implement `national_id_hash` blind index & drop 62 MB dead indexes (Phase 1)
 - [ ] Add `pipeline.E001` Django system check banning `unique=True`/`db_index=True` on `EncryptedTextField` (Phase 1)
 
