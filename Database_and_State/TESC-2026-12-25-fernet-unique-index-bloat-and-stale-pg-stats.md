@@ -95,7 +95,7 @@ Implemented locally via strict TDD (Phase 1, 2026-12-25 — ready for `NID_BLIND
 - [ ] Tune Postgres memory & autovacuum settings (Phase 0, planned restart)
 - [x] Implement `national_id_hash` blind index & drop 62 MB dead indexes migration (Phase 1 local TDD; pending prod deploy)
 - [x] Add `pipeline.E001` & `pipeline.E002` Django system checks (Phase 1)
-- [ ] Provision `NID_BLIND_INDEX_KEY` in `tesc-prod` `.env`, deploy Phase 1, run `backfill_national_id_hashes`, then add partial unique `uq_student_inst_nid_hash` after `--check-duplicates` confirms 0 intra-institution collisions
+- [ ] Provision `NID_BLIND_INDEX_KEY` in `tesc-prod` `.env`, deploy Phase 1, run non-destructive `backfill_national_id_hashes` (updates hashes/categories only — zero deletes/merges), and run `--check-duplicates` for advisory review. **DO NOT add a `UNIQUE` constraint on `national_id_hash`:** live `tesc_db` has `1,793` intra-institution shared-NID groups (`528` different enrollment years, `12` regular+ISEOP pairs, `1,257` same-year non-ISEOP) and `926` cross-institution shared NIDs — `idx_student_inst_nid_hash` MUST remain non-unique; uniqueness stays on `(institution_id, student_id)`.
 
 ## Related Issues
 - `Backend_and_API/TESC-2026-12-25-analytics-metric-drift-and-overwrite-bugs.md`
