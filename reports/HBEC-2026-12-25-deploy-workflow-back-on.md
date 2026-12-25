@@ -5,6 +5,9 @@
 **Type:** Deployment
 **Status:** Completed (green deployed; cutover not done)
 
+## Summary
+A push to `master` deploys the idle colour again. Green runs `1904280`; blue is live and was not touched.
+
 ## Context / Trigger
 The Deploy workflow had been off since October and releases were deployed by hand. The user asked for it to deploy to the idle colour again.
 
@@ -29,9 +32,18 @@ Compared the server with the repo read-only, fixed what would have caused harm, 
 - Live containers, `.env` and gateway config identical before and after; no pending migrations.
 - Not tested: a signed-in lesson, a payment.
 
-## Follow-ups
+## Follow-ups / Deferred
 - [ ] User tests staging, then decides on cutover
 - [ ] Promo codes in live Admin
 - [ ] LiteLLM upgrade
 - [ ] Off-site backup copy fails
 - [ ] Harness pool metric
+
+## References
+- https://github.com/restk-solutions/HBEC/pull/207
+- https://github.com/restk-solutions/HBEC/pull/211
+- https://github.com/restk-solutions/HBEC/pull/212
+
+---
+
+**Completed By:** Claude Code
