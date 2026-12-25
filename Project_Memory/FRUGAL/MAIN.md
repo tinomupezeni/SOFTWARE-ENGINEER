@@ -413,7 +413,7 @@ Frugal actively probes authorized targets (gated by fail-closed `scope.json`) an
 - `implementation/` — tool registry, Docker runner, and multi-CLI IGM isolation notes.
 
 ## Known gaps / don't trust this for
-- `semgrep` and `nuclei` Docker wrappers have unit-tested JSON/JSONL parsers and hardened runner wiring, but their container images have not yet been pulled/exercised live on this host (unlike `gitleaks` and `trivy`, which were live-verified).
+- `semgrep` Docker wrapper has unit-tested JSON/JSONL parsers and hardened runner wiring, but its container image has not yet been pulled locally on this host (`gitleaks`, `trivy`, and `nuclei` are now pulled locally — `projectdiscovery/nuclei:latest` pulled 2026-12-25).
 - Separation of duties is currently enforced by script boundaries and files, not PostgreSQL DB roles yet.
 
 ## Related
