@@ -52,7 +52,7 @@
 ## Planned Medallion Pipeline (`docs/data-engineering-pipeline-spec.md`)
 
 - **Bronze (`backend/pipeline/`):** `ReportingPeriod`, `IngestionBatch`, `IngestionQuarantineRow` + immutable `media/bronze/<inst>/<entity>/<YYYY>/<MM>/<batch_id>_<filename>` archive + SHA-256 idempotency.
-- **Silver:** Declarative `PipelineRegistry`, `national_id_hash` blind index, `dropout_reason_category` (non-PII), `last_batch_id` lineage FK, chunked 500-row Celery upserts on `ingestion` queue.
+- **Silver (Phase 2 TDD complete locally):** Declarative `PipelineRegistry` (`StudentsAdapter` + `IngestionModuleAdapter`), `national_id_hash` blind index (**non-unique**), `dropout_reason_category` (non-PII), `last_batch` nullable lineage FK on 10 core Silver models (`Student`, `StudentEnrollment`, `Graduate`, `IndustryPlacement`, `StudentScholarship`, `StudentInclusivity`, `Facility`, `Staff`, `Program`, `IseopStudent`), chunked 500-row Celery upserts on `ingestion` queue, and `/api/pipeline/` Quarantine Resolver API.
 - **Gold (`analytics` schema):** 8 materialized views (`dim_institution`, `dim_program`, `fct_enrollments`, `mart_institution_kpis`, `mart_enrollment_trends`, `mart_dropout_analysis`, `mart_cohort_completion`, `mart_submission_compliance`) refreshed via `REFRESH MATERIALIZED VIEW CONCURRENTLY` with optional Patroni HA read-replica routing (`:5001`).
 
 ## Cross-References
