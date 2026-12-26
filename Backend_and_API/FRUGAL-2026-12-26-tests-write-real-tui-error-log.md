@@ -4,7 +4,7 @@
 **Project:** FRUGAL
 **Environment:** Development
 **Severity:** Low
-**Status:** Investigating (root cause identified, not fixed)
+**Status:** Resolved in working tree (2026-12-26, not yet committed)
 
 ## Summary
 Running pytest writes fixture errors into the operator error log, making it look as if probes are failing.
@@ -29,24 +29,26 @@ Matched the logged messages to literals at `tests/test_textual_tui.py` lines 151
 ### 3. Key Findings
 - `cli/tui/textual_state.py:204` takes the path from `config.REPORTS_DIR`, which is the live `reports/` directory in a checkout.
 - There is no `tests/conftest.py` to isolate runtime paths.
+- Tests also wrote scans to `prober/results/`, through hardcoded paths.
+- Verified: no live runtime file changed across a full run including Docker tests.
 
 ## Root Cause
 Tests construct the TUI state with live runtime paths.
 
 ## Prevention / Rule
-**Guardrail:** An autouse fixture in `tests/conftest.py` that redirects `config` runtime paths to `tmp_path`. It isolates every test by default instead of relying on each one to remember.
+**Guardrail:** The session fixture in `tests/conftest.py` fails the run if `config` resolved to a non-temporary path. Environment variables are used because config paths are bound as default arguments and CLI subprocesses inherit only the environment.
 
 ## Solution
 
 ### Immediate Fix
-None applied; found during a read-only review.
+`tests/conftest.py` sets `FRUGAL_CONFIG_DIR`, `FRUGAL_DATA_DIR` and `FRUGAL_REPORT_DIR` to a temporary directory before `config` is imported. `prober/run_probes.py` and `reporter/loophole_report.py` now use `config` paths instead of hardcoded ones.
 
 ### Long-term Fix
-Add the fixture, then clear the fixture noise from the log with the operator's agreement.
+Existing fixture noise was left in `reports/tui_errors.log`; clear it only with the operator's agreement.
 
 ## Prevention
-- [ ] Code changes required
-- [ ] Guardrail above implemented
+- [x] Code changes required
+- [x] Guardrail above implemented
 
 ## Related Issues
 - None
@@ -56,5 +58,5 @@ Add the fixture, then clear the fixture noise from the log with the operator's a
 
 ---
 
-**Resolved By:** Unresolved (found by Claude Code)
-**Time to Resolution:** N/A
+**Resolved By:** Claude Code
+**Time to Resolution:** Same day

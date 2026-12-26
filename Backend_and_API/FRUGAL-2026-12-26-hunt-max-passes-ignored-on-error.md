@@ -4,7 +4,7 @@
 **Project:** FRUGAL
 **Environment:** Development
 **Severity:** Medium
-**Status:** Investigating (root cause identified, not fixed)
+**Status:** Resolved in working tree (2026-12-26, not yet committed)
 
 ## Summary
 A bounded hunt whose passes raise `CliError` never reaches its limit and repeats until an operator stops it.
@@ -30,24 +30,25 @@ Reproduced with a stubbed `run_cli_killable` and all state files redirected to a
 - `completed` is incremented only in the `else` (success) branch.
 - The limit check compares `completed`, so errored passes never count.
 - This branch also performs no circuit-breaker check.
+- An open circuit breaker skipped the same check through `continue`.
 
 ## Root Cause
 The limit counts successful passes rather than attempts.
 
 ## Prevention / Rule
-**Guardrail:** A unit test in `tests/test_tools_catalog_and_hunt.py` that stubs `run_cli_killable` to always raise `CliError` and asserts the hunt ends after exactly `max_passes` attempts. It exercises the one branch where the counter is skipped.
+**Guardrail:** `test_hunt_max_passes_bounds_failing_passes` covers both failing paths (`CliError` and an open circuit breaker) and requires exactly `max_passes` attempts.
 
 ## Solution
 
 ### Immediate Fix
-None applied; found during a read-only review.
+`_loop` now counts attempts and checks the limit before any circuit-breaker cooldown.
 
 ### Long-term Fix
-Count attempts separately from completed passes and apply `max_passes` to attempts.
+None needed.
 
 ## Prevention
-- [ ] Code changes required
-- [ ] Guardrail above implemented
+- [x] Code changes required
+- [x] Guardrail above implemented
 
 ## Related Issues
 - None
@@ -57,5 +58,5 @@ Count attempts separately from completed passes and apply `max_passes` to attemp
 
 ---
 
-**Resolved By:** Unresolved (found by Claude Code)
-**Time to Resolution:** N/A
+**Resolved By:** Claude Code
+**Time to Resolution:** Same day

@@ -4,7 +4,7 @@
 **Project:** FRUGAL
 **Environment:** Development
 **Severity:** Medium
-**Status:** Investigating (root cause identified, not fixed)
+**Status:** Resolved in working tree (2026-12-26, not yet committed)
 
 ## Summary
 Directory exclusions match exact names, so `HBEC/cleaning_venv` is scanned and third-party packages are reported as project incidents.
@@ -31,24 +31,26 @@ Compared incident paths with `SKIP_DIRS` and the trivy `--skip-dirs` list.
 - `site-packages` and custom-named virtualenvs are not excluded.
 - The extra files probably contribute to the timeouts, but this was not measured; HBEC is 12 GB in total.
 - gitleaks (6 runs) and trivy (5 runs) also timed out on HBEC, cause not established.
+- `sast-rules` on HBEC: 51s with 50+ alerts, all third-party, before; 7s with 0 alerts after.
+- The remaining trivy and gitleaks failures on HBEC have other causes: see `FRUGAL-2026-12-26-trivy-gitleaks-cannot-finish-hbec.md`.
 
 ## Root Cause
 Exclusion by a fixed list of directory names instead of recognising a virtualenv.
 
 ## Prevention / Rule
-**Guardrail:** A shared directory-walk helper, used by both native scanners, that skips any directory containing `pyvenv.cfg`, with a test using an oddly named virtualenv. That file marks a virtualenv whatever its name.
+**Guardrail:** `tests/test_scanner_exclusions.py` scans a fixture with an oddly named virtualenv using both native scanners. `pyvenv.cfg` marks a virtualenv whatever its name.
 
 ## Solution
 
 ### Immediate Fix
-None applied; found during a read-only review.
+Both native scanners skip `site-packages` and any directory containing `pyvenv.cfg`. Trivy skip patterns now use `**/`, because bare names matched only at the scan root and nested `.venv` directories were scanned.
 
 ### Long-term Fix
-Add the helper, exclude `site-packages`, pass equivalent exclusions to trivy, then re-measure the timeouts.
+The check is inline in each scanner, not a shared helper, because each scanner is a standalone file that Forge copies and replaces.
 
 ## Prevention
-- [ ] Code changes required
-- [ ] Guardrail above implemented
+- [x] Code changes required
+- [x] Guardrail above implemented
 
 ## Related Issues
 - `Backend_and_API/FRUGAL-2026-12-25-trivy-bridge-network-scope-blocked.md`
@@ -58,5 +60,5 @@ Add the helper, exclude `site-packages`, pass equivalent exclusions to trivy, th
 
 ---
 
-**Resolved By:** Unresolved (found by Claude Code)
-**Time to Resolution:** N/A
+**Resolved By:** Claude Code
+**Time to Resolution:** Same day

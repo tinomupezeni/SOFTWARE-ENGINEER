@@ -438,12 +438,11 @@ Frugal actively probes authorized targets (gated by fail-closed `scope.json`) an
 - `implementation/` — tool registry, Docker runner, and multi-CLI IGM isolation notes.
 
 ## Known gaps / don't trust this for
-- **Open bugs found 2026-12-26 (none fixed yet):**
-  - Every nuclei run fails: cannot create `/root/.config` on the read-only sandbox — `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-26-nuclei-readonly-config-dir.md`
-  - Hunt `max_passes` is ignored when passes raise `CliError` — `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-26-hunt-max-passes-ignored-on-error.md`
-  - Test suite appends fake errors to the real `reports/tui_errors.log` — `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-26-tests-write-real-tui-error-log.md`
-  - Code scanners descend into virtualenvs not named `venv` or `.venv` — `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-26-code-scanners-miss-named-venvs.md`
-- Tool "ready" status means only that the Docker image is present, not that the tool runs; nuclei shows ready but fails at startup.
+- **Fixed 2026-12-26 (working tree, not yet committed):** nuclei startup, hunt `max_passes`, test isolation, virtualenv exclusions. See `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-26-*.md`.
+- **Still open:** trivy and gitleaks cannot finish HBEC (`FRUGAL-2026-12-26-trivy-gitleaks-cannot-finish-hbec.md`); nuclei covers only a small part of each profile per pass (`FRUGAL-2026-12-26-nuclei-time-budget-covers-fraction.md`).
+- Nuclei templates live in the `frugal-nuclei-templates` volume; install or refresh with `python tools/nuclei/update_templates.py`.
+- Tool "ready" status means only that the Docker image is present, not that the tool runs.
+- Tests run against temporary runtime paths set in `tests/conftest.py`; new code must take paths from `config`.
 - Repo `README.md` is stale: it describes the V1 CLI and does not cover `api/` or `web/`.
 - `semgrep` Docker wrapper has unit-tested JSON/JSONL parsers and hardened runner wiring, but its container image has not yet been pulled locally on this host (`gitleaks`, `trivy`, and `nuclei` are now pulled locally — `projectdiscovery/nuclei:latest` pulled 2026-12-25).
 - Separation of duties is currently enforced by script boundaries and files, not PostgreSQL DB roles yet.
