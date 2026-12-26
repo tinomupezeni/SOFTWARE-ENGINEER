@@ -3,7 +3,7 @@
 **Date:** 2026-12-26
 **Project:** TESC / ScalarEye
 **Type:** Architecture Decision & TDD Implementation
-**Status:** Completed (Local — Pending Commit & Staging Deploy)
+**Status:** Completed & Deployed to Staging (`green` + `ml-service` at `85ad990`; `active_color=blue` untouched)
 
 ## Summary
 Implemented the full standalone, zero-PII ML serving architecture (`ml-service/`) and end-to-end overpopulation & capacity forecasting pipeline (`overpopulation_forecast`) across Phases M0–M4 using strict TDD. The service isolates numerical/ML dependencies outside Gunicorn, reads strictly aggregated Gold materialized views through a dedicated read-only PostgreSQL role (`tesc_ml_ro`), enforces 4-layer Zero-PII barriers, supports SHA-256-verified atomic model hot-swaps and rollbacks with zero dropped requests, caches snapshots in Django for single-query tenant-isolated reads, exposes interactive What-If planners in both HQ and Institution portals, and tracks post-intake accuracy drift with Prometheus gauges and HQ staleness/drift alerts.
@@ -62,8 +62,26 @@ Following deployment of the PostgreSQL-native Medallion Data Engineering Pipelin
 - **`inst/` `npm run test && npm run build`:** **10/10 test files (45 tests) passed** (`AddStudentDialog` 8/8 clean on isolated rerun) + Vite build clean (`dist/assets/index-BvAd1Tvt.js`).
 - **`python -m app.train_cli --synthetic-fixture`:** exited `0`, emitted SHA-256 verified bundle (`model.joblib`, `manifest.json`, `metrics.json`, `backtest_predictions.csv`).
 
+### Live Staging Deploy & Real-Data Verification (`tesc-prod`, `85ad990`)
+- **Commit & Deploy:** Committed and pushed `85ad990` to `feat/institutional-editorial-ui`; provisioned `ML_DB_USER`, `ML_DB_PASSWORD`, `ML_SERVICE_TOKEN`, `TESC_ML_MODELS_DIR` in `.env` (`0600`, no values printed); deployed idle `green` (`backend-green`, `celery-worker-green`, `frontend-client-v2-green`, `frontend-admin-v2-green`) + singleton `ml-service` (`tesc-ml-service:85ad990`, healthy, `active_color=blue` untouched).
+- **Migrations & Gold Marts:** Applied `pipeline.0003_capacityforecastsnapshot` and `pipeline.0004_forecastdriftevaluation` (`0` pending); `refresh_gold_marts --ensure` → **`refreshed=9 failed=0`** (`mart_facility_capacity`: `194` rows in `17ms`).
+- **Live Zero-PII DB Boundary Proof (as `tesc_ml_ro` inside `ml-service`):**
+  - `SELECT COUNT(*) FROM analytics.mart_facility_capacity` → **`194`** (allowed).
+  - `SELECT COUNT(*) FROM public.academic_student` → **`InsufficientPrivilege`** (blocked).
+  - `SELECT COUNT(*) FROM analytics.fct_enrollments` → **`InsufficientPrivilege`** (blocked).
+  - `GET /health/ready` → `200 {"status":"ready","db":"ok","models_loaded":1}` after promotion.
+- **Live Training & Backtest (`postgres_gold_ro`, `2012–2026`, `185` panel rows, `27` active colleges, eval `2024–2026`):**
+  - `naive_carry_forward` *(winner, `gates_passed=True`)*: WAPE `0.3629`, sMAPE `0.4365`, PI80 coverage `93.8%`.
+  - `damped_trend` *(rejected: `0.3774 > 0.3629*1.02`)*: WAPE `0.3774`, sMAPE `0.4360`, PI80 coverage `93.8%`.
+  - `hist_gbdt_quantile`: WAPE `0.4092`, sMAPE `0.4366`, PI80 coverage `77.8%`.
+  - `ridge_panel`: WAPE `0.4108`, sMAPE `0.4719`, PI80 coverage `90.1%`.
+- **Promotion, Sync, Simulation & Drift:** Promoted `2026.12.26-083152-naive-carry-forward` (SHA-256 `ff5e5a09...fad4938`); synced **`87`** rows (`29 × 3` horizons, `125.44ms` inference); verified `MISSING_STAFF_GUARD_OK count=18/29` (`projected_lecturer_deficit=None`); live What-If (`WESTGATE ITC`, `+1000` seats) reduced utilization `402.64% → 241.58%` in **`70.1ms`**; drift status healthy (`is_stale=False`, `staleness_seconds=0`); Prometheus `tesc_ml_forecast_*` gauges active.
+- **Proxy & Served-Asset Truth Checks:** `tesc-staging.zchpc.ac.zw` serving `/assets/index-DhOpbl4b.js` (`200`, no `localhost` leaks); `tesc-inst-staging.zchpc.ac.zw` serving `/assets/index-BvAd1Tvt.js` (`200`, no `localhost` leaks); unauthenticated `/api/pipeline/forecasts/overpopulation/{,drift/}` return **`401`** through nginx; active prod (`tesc.zchpc.ac.zw`, `tesc-inst.zchpc.ac.zw`) remain **`200`** on `blue`; zero tracebacks in `ml-service`, `backend-green`, or `celery-worker-green`.
+
 ## Follow-ups / Deferred
-- Commit M0–M4 on `feat/institutional-editorial-ui` (excluding untracked `.sha_green`), push to GitHub, deploy idle `green` + `ml-service` profile on `tesc-prod`, provision `tesc_ml_ro` via `provision_ml_role`, train initial model on live `tesc_ml_ro` Gold views, promote, and run `sync_overpopulation_forecasts_task`.
+- Test `min_year=2021` or onboarding-normalized intake features on live `tesc_db` (excluding sparse `2012–2020` pre-ScalarEye years) so `damped_trend` / `hist_gbdt_quantile` can be compared on mature cohorts.
+- Audit **Westgate ITC** `402.64%` Year+1 projection (`cont=3,112` + `in_p50=2,927` vs `1,500` seats) to confirm whether program `duration_years` or seat `capacity` needs data cleanup.
+- Approve cutover (`CONFIRM_CUTOVER=yes scripts/bluegreen-cutover.sh`) when ready to promote `green` (`85ad990`) to production.
 - Future plugins under `ModelPlugin`: `attrition_risk` (Model #2, once dropout reporting covers more than 6 colleges) and `graduate_supply_forecast` (Model #3).
 - Pre-existing unrelated findings remain tracked separately (`tesc-staging` cryptominer, `DEBUG=True`, missing `tesc-ha-db`/`tesc-etcd`).
 
