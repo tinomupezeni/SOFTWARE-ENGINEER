@@ -439,6 +439,8 @@ Frugal actively probes authorized targets (gated by fail-closed `scope.json`) an
 
 ## Known gaps / don't trust this for
 - **Fixed 2026-12-26 (working tree, not yet committed):** nuclei startup, hunt `max_passes`, test isolation, virtualenv exclusions. See `SOFTWARE-ENGINEER/Backend_and_API/FRUGAL-2026-12-26-*.md`.
+- **Nuclei coverage (fixed 2026-12-26, committed `3798b84`):** corpus split into `config.NUCLEI_SHARD_COUNT`=300 stride shards (~48 templates each) by `tools/nuclei/update_templates.py`; `orchestrator/probe_loop.py` advances a `nuclei_shard_cursor` only on nuclei passes so a continuous hunt sweeps everything across ~300 passes at unchanged per-pass load. Report: `SOFTWARE-ENGINEER/reports/FRUGAL-2026-12-26-nuclei-template-sharding.md`. Verified live: a shard pass against `https://hbca.tech` completes non-destructively in ~25s.
+- **Running the web UI locally:** backend `uvicorn api.main:app --host 127.0.0.1 --port 8787 --timeout-graceful-shutdown 2`; frontend `web/ -> vite --port 5273` (5173 is taken by another project on this host). Vite proxies `/api` -> 8787. Paste the key from `~/.config/frugal/api_token` into the UI field. Codebase paths already in scope: hbcaClassroom, MARITCHO, ProbitasCo, HBEC, UNESCO, plus Frugal self-audit.
 - **Still open:** trivy and gitleaks cannot finish HBEC (`FRUGAL-2026-12-26-trivy-gitleaks-cannot-finish-hbec.md`); nuclei covers only a small part of each profile per pass (`FRUGAL-2026-12-26-nuclei-time-budget-covers-fraction.md`).
 - Nuclei templates live in the `frugal-nuclei-templates` volume; install or refresh with `python tools/nuclei/update_templates.py`.
 - Tool "ready" status means only that the Docker image is present, not that the tool runs.
